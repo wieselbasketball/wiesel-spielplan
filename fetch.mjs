@@ -108,6 +108,15 @@ const spiele = [...byId.entries()].map(([id, { m, teamId }]) => {
   };
 }).sort((a, b) => `${a.datum} ${a.zeit} ${a.id}`.localeCompare(`${b.datum} ${b.zeit} ${b.id}`));
 
+// Hallen zusammenlegen, die beim DBB unter mehreren Namen geführt werden (config.hallenAlias)
+const alias = cfg.hallenAlias ?? {};
+const adresseVon = {};
+for (const s of spiele) if (s.halle && s.adresse && !alias[s.halle]) adresseVon[s.halle] ??= s.adresse;
+for (const s of spiele) {
+  const ziel = alias[s.halle];
+  if (ziel) { s.halle = ziel; s.adresse = adresseVon[ziel] ?? s.adresse; }
+}
+
 await writeFile(`${OUT}/venues-cache.json`, JSON.stringify(venues));
 await writeFile(`${OUT}/teams-cache.json`, JSON.stringify(known, null, 1));
 

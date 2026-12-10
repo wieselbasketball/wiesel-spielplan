@@ -1,4 +1,7 @@
 {
   "clubId": 1588,
-  "extraTeamIds": [167907]
+  "extraTeamIds": [167907],
+  "hallenAlias": {
+    "Herbert-Hoover-Oberschule": "Wiesenstraße"
+  }
 }

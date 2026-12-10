@@ -2,7 +2,7 @@ name: Spielplan abrufen
 
 on:
   schedule:
-    - cron: '17 5-22 * * *'   # stündlich 6–23 Uhr (UTC-Zeiten, Berlin +1/+2)
+    - cron: '23 4 * * *'   # täglich 04:23 UTC = 05:23 Berlin (Sommer 06:23)
   workflow_dispatch: {}        # manuell startbar
 
 permissions:

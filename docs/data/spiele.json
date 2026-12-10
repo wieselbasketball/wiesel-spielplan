@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-10T17:44:36.354Z",
+ "stand": "2026-12-10T17:57:39.223Z",
  "clubId": 1588,
  "teams": 32,
  "anzahl": 504,
@@ -1804,9 +1804,9 @@
    "ergebnis": "51:45",
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2963653,
@@ -2046,9 +2046,9 @@
    "ergebnis": "79:69",
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2965219,
@@ -3630,9 +3630,9 @@
    "ergebnis": "71:70",
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2966298,
@@ -4224,9 +4224,9 @@
    "ergebnis": "72:81",
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2964882,
@@ -4730,9 +4730,9 @@
    "ergebnis": "64:21",
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2965312,
@@ -5082,9 +5082,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2995861,
@@ -5434,9 +5434,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2995863,
@@ -6446,9 +6446,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2860786,
@@ -6468,9 +6468,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2995875,
@@ -7568,9 +7568,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2963903,
@@ -7634,9 +7634,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2962343,
@@ -7722,9 +7722,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2861145,
@@ -8668,9 +8668,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2861152,
@@ -8690,9 +8690,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2995887,
@@ -9768,9 +9768,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2996380,
@@ -10318,9 +10318,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2996389,
@@ -10604,9 +10604,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Herbert-Hoover-Oberschule",
+   "halle": "Wiesenstraße",
    "hallenId": 106708,
-   "adresse": "Wiesenstraße 56-58, 13357 Berlin"
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2861175,

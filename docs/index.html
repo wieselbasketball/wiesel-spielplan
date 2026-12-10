@@ -47,7 +47,7 @@
   .meta a { color:var(--muted); }
   .res { font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:20px; text-align:right; white-space:nowrap; }
   .res.win { color:var(--green); } .res.loss { color:var(--muted); }
-  .assign { grid-column:1 / 4; display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px; }
+  .assign { grid-column:1 / 4; margin-top:6px; }
   .assign label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); display:block; }
   .assign input { width:100%; font:inherit; font-size:14px; padding:7px 8px; border:1px solid var(--line); border-radius:6px; background:var(--gray); }
   .note { background:#fff8e1; border:1px solid #f5d77a; border-radius:8px; padding:10px 12px; font-size:14px; margin-bottom:12px; }
@@ -113,8 +113,7 @@
       ${result(s)}
       <div class="meta">${esc(s.liga)}${opts.ohneHalle ? '' : ' · ' + halle}</div>
       ${opts.einteilung ? `<div class="assign">
-        <div><label>Kampfgericht</label><input disabled placeholder="kommt mit Login"></div>
-        <div><label>Schiri</label><input disabled placeholder="kommt mit Login"></div></div>` : ''}
+        <div><label>Kampfgericht</label><input disabled placeholder="kommt mit Login"></div></div>` : ''}
     </div>`;
   }
 
@@ -154,7 +153,7 @@
     $('#count').textContent = `${list.length} Spiel${list.length === 1 ? '' : 'e'}`;
     const shown = list.slice(0, limit);
     let html = view === 'einteilung'
-      ? '<div class="note">Hier tragt ihr bald Kampfgericht und Schiri je Heimspiel ein. Die Felder werden freigeschaltet, sobald der Login (Firebase) eingerichtet ist.</div>' : '';
+      ? '<div class="note">Hier tragt ihr bald das Kampfgericht je Heimspiel ein. Die Felder werden freigeschaltet, sobald der Login (Firebase) eingerichtet ist.</div>' : '';
     let lastDay = '', lastHall = '';
     for (const s of shown) {
       if (s.datum !== lastDay) {

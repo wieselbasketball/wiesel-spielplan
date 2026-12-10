@@ -1,1 +1,204 @@
-<!doctype html><meta charset="utf-8"><title>Wiesel Spielplan-Daten</title><p>Daten: <a href="data/spiele.json">data/spiele.json</a></p>
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Wiesel Spielplan – intern</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --red:#C8102E; --black:#111; --gray:#f7f7f7; --line:#e6e6e6; --muted:#6b6b6b; --green:#22c55e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Barlow,system-ui,sans-serif; color:var(--black); background:var(--gray); -webkit-text-size-adjust:100%; }
+  h1,h2,h3,.cond { font-family:'Barlow Condensed',sans-serif; text-transform:uppercase; letter-spacing:.5px; }
+  header { background:var(--black); color:#fff; padding:14px 16px 0; position:sticky; top:0; z-index:5; }
+  .top { display:flex; align-items:baseline; justify-content:space-between; gap:12px; max-width:1000px; margin:0 auto; }
+  header h1 { margin:0; font-size:22px; font-weight:800; white-space:nowrap; }
+  header h1 span { color:var(--red); }
+  .stand { font-size:12px; color:rgba(255,255,255,.5); }
+  nav { display:flex; gap:4px; max-width:1000px; margin:10px auto 0; overflow-x:auto; }
+  nav button { font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:16px; text-transform:uppercase; letter-spacing:1px;
+    background:none; border:0; color:rgba(255,255,255,.6); padding:10px 14px; border-bottom:3px solid transparent; cursor:pointer; white-space:nowrap; }
+  nav button.on { color:#fff; border-bottom-color:var(--red); }
+  main { max-width:1000px; margin:0 auto; padding:14px 12px 60px; }
+  .filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .filters select, .filters input[type=search] { font:inherit; font-size:15px; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; min-width:0; flex:1 1 150px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:15px; cursor:pointer; user-select:none; }
+  .chip input { accent-color:var(--red); }
+  .count { font-size:13px; color:var(--muted); margin:-4px 0 10px; }
+  .day { margin:18px 0 8px; font-size:19px; font-weight:800; display:flex; align-items:center; gap:10px; }
+  .day::after { content:""; flex:1; height:2px; background:var(--line); }
+  .day.today { color:var(--red); }
+  .hall { margin:10px 0 6px; font-size:15px; font-weight:700; color:var(--muted); }
+  .hall a { color:inherit; }
+  .card { background:#fff; border-radius:10px; padding:10px 12px; margin-bottom:8px; display:grid; grid-template-columns:54px 1fr auto; gap:4px 12px; align-items:start; border-left:4px solid transparent; }
+  .card.heim { border-left-color:var(--red); }
+  .card.abgesagt { opacity:.5; }
+  .card.abgesagt .match { text-decoration:line-through; }
+  .time { font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:20px; line-height:1.1; }
+  .badge { display:inline-block; font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:14px; letter-spacing:.5px;
+    background:var(--black); color:#fff; border-radius:4px; padding:2px 7px; margin-right:6px; vertical-align:1px; }
+  .badge.h { background:var(--red); }
+  .match { font-weight:600; line-height:1.3; }
+  .match .us { color:var(--red); }
+  .meta { grid-column:2 / 4; font-size:13px; color:var(--muted); line-height:1.4; }
+  .meta a { color:var(--muted); }
+  .res { font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:20px; text-align:right; white-space:nowrap; }
+  .res.win { color:var(--green); } .res.loss { color:var(--muted); }
+  .assign { grid-column:1 / 4; display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px; }
+  .assign label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); display:block; }
+  .assign input { width:100%; font:inherit; font-size:14px; padding:7px 8px; border:1px solid var(--line); border-radius:6px; background:var(--gray); }
+  .note { background:#fff8e1; border:1px solid #f5d77a; border-radius:8px; padding:10px 12px; font-size:14px; margin-bottom:12px; }
+  .empty { text-align:center; color:var(--muted); padding:40px 0; }
+  .more { display:block; margin:16px auto; font:inherit; font-weight:600; background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 16px; cursor:pointer; }
+  @media (max-width:520px){ .card{ grid-template-columns:46px 1fr auto; } .time{font-size:18px;} }
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Wiesel <span>Spielplan</span></h1><div class="stand" id="stand">lädt …</div></div>
+  <nav>
+    <button data-view="plan" class="on">Spielplan</button>
+    <button data-view="hallen">Heimspiele je Halle</button>
+    <button data-view="einteilung">Einteilung</button>
+  </nav>
+</header>
+<main>
+  <div class="filters" id="filters"></div>
+  <div class="count" id="count"></div>
+  <div id="list"></div>
+</main>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const TAGE = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+  const heute = new Date().toISOString().slice(0, 10);
+  let SPIELE = [], view = 'plan', limit = 120;
+  const state = { team:'', halle:'', zeit:'kommend', nurHeim:false, q:'' };
+
+  // Lesbarer Teamname: "Weddinger Wiesel 2" + w + U14 -> "wU14-2", Senioren -> "Damen 2"/"Herren 2"
+  function label(s) {
+    const n = (String(s.team).match(/(\d+)\s*$/) || [, '1'])[1];
+    if (/senior/i.test(s.ak || '')) return (s.geschlecht === 'w' ? 'Damen ' : 'Herren ') + n;
+    const g = s.geschlecht === 'w' ? 'w' : 'm';
+    return g + (s.ak || '?') + '-' + n;
+  }
+  const sortKey = l => {               // Herren, Damen, dann Jugend absteigend nach Alter
+    const m = l.match(/U(\d+)/);
+    return (l.startsWith('Herren') ? '0' : l.startsWith('Damen') ? '1' : '2' + String(99 - (m ? +m[1] : 0)).padStart(2, '0')) + l;
+  };
+  const fmtDay = d => { const dt = new Date(d + 'T12:00:00'); return `${TAGE[dt.getDay()]}, ${dt.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'})}`; };
+  const zeit = s => (!s.zeit || s.zeit === '23:59') ? 'offen' : s.zeit;
+  const maps = s => s.adresse && !offen(s.halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.halle + ', ' + s.adresse)}` : null;
+  const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
+
+  function result(s) {
+    if (!s.ergebnis || s.ergebnis === '0:0') return '';
+    const [a, b] = s.ergebnis.split(':').map(Number);
+    const unser = s.heimspiel ? a : b, gegner = s.heimspiel ? b : a;
+    return `<div class="res ${unser > gegner ? 'win' : 'loss'}">${esc(s.ergebnis)}</div>`;
+  }
+
+  function card(s, opts = {}) {
+    const us = n => s.heimspiel === (n === 'heim') ? ' class="us"' : '';
+    const m = maps(s);
+    const halle = offen(s.halle) ? `Halle: ${esc(s.halle || 'offen')}` : (m ? `<a href="${m}" target="_blank" rel="noopener">${esc(s.halle)}</a>` : esc(s.halle));
+    return `<div class="card${s.heimspiel ? ' heim' : ''}${s.abgesagt ? ' abgesagt' : ''}">
+      <div class="time">${esc(zeit(s))}</div>
+      <div class="match"><span class="badge${s.heimspiel ? ' h' : ''}">${esc(s.label)}</span><span${us('heim')}>${esc(s.heim)}</span> – <span${us('gast')}>${esc(s.gast)}</span>${s.abgesagt ? ' (abgesagt)' : ''}</div>
+      ${result(s)}
+      <div class="meta">${esc(s.liga)}${opts.ohneHalle ? '' : ' · ' + halle}</div>
+      ${opts.einteilung ? `<div class="assign">
+        <div><label>Kampfgericht</label><input disabled placeholder="kommt mit Login"></div>
+        <div><label>Schiri</label><input disabled placeholder="kommt mit Login"></div></div>` : ''}
+    </div>`;
+  }
+
+  function filtered() {
+    const q = state.q.trim().toLowerCase();
+    return SPIELE.filter(s =>
+      (!state.team || s.label === state.team) &&
+      (!state.halle || s.halle === state.halle) &&
+      (!state.nurHeim || s.heimspiel) &&
+      (state.zeit === 'alle' || (state.zeit === 'kommend' ? s.datum >= heute : s.datum < heute)) &&
+      (!q || [s.heim, s.gast, s.liga, s.halle, s.label].join(' ').toLowerCase().includes(q))
+    );
+  }
+
+  function renderFilters() {
+    const teams = [...new Set(SPIELE.map(s => s.label))].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+    const hallen = [...new Set(SPIELE.filter(s => s.heimspiel && !offen(s.halle)).map(s => s.halle))]
+      .sort((a, b) => SPIELE.filter(s => s.halle === b && s.heimspiel).length - SPIELE.filter(s => s.halle === a && s.heimspiel).length);
+    const opt = (v, t, sel) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`;
+    const teamSel = `<select id="f-team">${opt('', 'Alle Teams', state.team)}${teams.map(t => opt(t, t, state.team)).join('')}</select>`;
+    const halleSel = `<select id="f-halle">${opt('', 'Alle Hallen', state.halle)}${hallen.map(h => opt(h, h, state.halle)).join('')}</select>`;
+    const zeitSel = `<select id="f-zeit">${opt('kommend', 'Kommende Spiele', state.zeit)}${opt('vergangen', 'Vergangene Spiele', state.zeit)}${opt('alle', 'Ganze Saison', state.zeit)}</select>`;
+    const heim = `<label class="chip"><input type="checkbox" id="f-heim"${state.nurHeim ? ' checked' : ''}> Nur Heimspiele</label>`;
+    const such = `<input type="search" id="f-q" placeholder="Suche: Gegner, Liga …" value="${esc(state.q)}">`;
+    $('#filters').innerHTML = view === 'plan' ? teamSel + zeitSel + heim + such : teamSel + halleSel + zeitSel;
+    const bind = (id, key, ev = 'change', get = e => e.target.value) =>
+      $(id) && $(id).addEventListener(ev, e => { state[key] = get(e); limit = 120; render(); });
+    bind('#f-team', 'team'); bind('#f-halle', 'halle'); bind('#f-zeit', 'zeit');
+    bind('#f-heim', 'nurHeim', 'change', e => e.target.checked);
+    bind('#f-q', 'q', 'input');
+  }
+
+  function render() {
+    let list = filtered();
+    if (view !== 'plan') list = list.filter(s => s.heimspiel);
+    if (state.zeit === 'vergangen') list = list.slice().reverse();
+    $('#count').textContent = `${list.length} Spiel${list.length === 1 ? '' : 'e'}`;
+    const shown = list.slice(0, limit);
+    let html = view === 'einteilung'
+      ? '<div class="note">Hier tragt ihr bald Kampfgericht und Schiri je Heimspiel ein. Die Felder werden freigeschaltet, sobald der Login (Firebase) eingerichtet ist.</div>' : '';
+    let lastDay = '', lastHall = '';
+    for (const s of shown) {
+      if (s.datum !== lastDay) {
+        html += `<h2 class="day${s.datum === heute ? ' today' : ''}">${fmtDay(s.datum)}${s.datum === heute ? ' · heute' : ''}</h2>`;
+        lastDay = s.datum; lastHall = '';
+      }
+      if (view !== 'plan' && s.halle !== lastHall) {
+        const m = maps(s);
+        html += offen(s.halle) ? `<h3 class="hall">Halle noch offen${s.halle ? ' (' + esc(s.halle) + ')' : ''}</h3>`
+          : `<h3 class="hall">${m ? `<a href="${m}" target="_blank" rel="noopener">${esc(s.halle)}</a>` : esc(s.halle)}${s.adresse ? ' · ' + esc(s.adresse) : ''}</h3>`;
+        lastHall = s.halle;
+      }
+      html += card(s, { ohneHalle: view !== 'plan', einteilung: view === 'einteilung' });
+    }
+    if (!list.length) html += '<div class="empty">Keine Spiele für diese Auswahl.</div>';
+    if (list.length > limit) html += `<button class="more" id="more">Weitere ${Math.min(120, list.length - limit)} anzeigen</button>`;
+    $('#list').innerHTML = html;
+    $('#more') && $('#more').addEventListener('click', () => { limit += 120; render(); });
+  }
+
+  // In Hallen-Ansichten innerhalb eines Tages nach Halle, dann Zeit sortieren
+  function sortFor(v) {
+    SPIELE.sort(v === 'plan'
+      ? (a, b) => (a.datum + a.zeit).localeCompare(b.datum + b.zeit)
+      : (a, b) => a.datum.localeCompare(b.datum) || (offen(a.halle) - offen(b.halle)) || String(a.halle).localeCompare(String(b.halle)) || String(a.zeit).localeCompare(String(b.zeit)));
+  }
+
+  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+    view = b.dataset.view; limit = 120;
+    if (view === 'plan') state.halle = '';
+    sortFor(view); renderFilters(); render(); window.scrollTo(0, 0);
+  }));
+
+  fetch('data/spiele.json?t=' + Date.now())
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(d => {
+      SPIELE = d.spiele.map(s => ({ ...s, label: label(s) }));
+      const st = new Date(d.stand);
+      $('#stand').textContent = `Stand ${st.toLocaleDateString('de-DE')} ${st.toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'})}`;
+      sortFor(view); renderFilters(); render();
+    })
+    .catch(e => { $('#list').innerHTML = `<div class="empty">Spielplan konnte nicht geladen werden (${esc(e.message)}).</div>`; $('#stand').textContent = ''; });
+})();
+</script>
+</body>
+</html>

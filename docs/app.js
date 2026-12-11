@@ -1,5 +1,5 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=15';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=16';
 
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'view';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -49,7 +49,7 @@ function kgHtml(s) {
   const cls = `kg${v ? '' : ' offen'}`;
   if (!fb) return MODE === 'admin' ? `<div class="kg offen"><b>Kampfgericht</b><select disabled><option>folgt</option></select></div>` : '';
   if (MODE === 'view') return `<div class="${cls}"><b>Kampfgericht</b><span class="val">${v ? esc(v) : 'offen'}</span></div>`;
-  const opts = ['<option value="">offen</option>', ...TEAMS.filter(t => t !== s.label).map(t => `<option${t === v ? ' selected' : ''}>${esc(t)}</option>`)];
+  const opts = ['<option value="">offen</option>', ...TEAMS.map(t => `<option${t === v ? ' selected' : ''}>${esc(t)}</option>`)];
   if (v && !TEAMS.includes(v)) opts.push(`<option selected>${esc(v)}</option>`);
   return `<div class="${cls}" id="kg-${s.id}"><b>Kampfgericht</b><select data-id="${s.id}">${opts.join('')}</select><span class="saved" id="ok-${s.id}"></span></div>`;
 }

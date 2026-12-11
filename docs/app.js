@@ -1,5 +1,5 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=20';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=21';
 
 // public = ohne Login, ohne Kampfgericht · view = Coaches (Login, KG lesen) · admin = Sportwart (KG + Import)
 const MODE = ['admin', 'public'].includes(document.body.dataset.mode) ? document.body.dataset.mode : 'view';
@@ -406,6 +406,70 @@ function zeigeVorschau(res, name) {
   });
 }
 
+// ---------- Passwörter ändern (nur Admin) ----------
+const PW_FEHLER = c => /invalid-credential|wrong-password|user-not-found|invalid-login/.test(c) ? 'Aktuelles Passwort ist falsch.'
+  : /weak-password/.test(c) ? 'Neues Passwort ist zu schwach.'
+  : /too-many-requests/.test(c) ? 'Zu viele Versuche – bitte ein paar Minuten warten.'
+  : /requires-recent-login/.test(c) ? 'Bitte ab- und wieder anmelden und erneut versuchen.'
+  : `Fehler (${c || 'unbekannt'}).`;
+
+function renderPasswort() {
+  if ($('#pw-box')) return;
+  const form = (id, titel, hinweis) => `
+    <form class="imp-form pw-form" id="${id}" autocomplete="off">
+      <h3 class="wide">${titel}</h3><p class="wide small">${hinweis}</p>
+      <label class="wide">Aktuelles Passwort<input type="password" name="alt" required autocomplete="current-password"></label>
+      <label>Neues Passwort<input type="password" name="neu" required minlength="8" autocomplete="new-password"></label>
+      <label>Neues Passwort wiederholen<input type="password" name="neu2" required minlength="8" autocomplete="new-password"></label>
+      <div class="imp-actions wide"><button type="submit" class="primary">Passwort ändern</button><span class="imp-msg"></span></div>
+    </form>`;
+  const box = document.createElement('details');
+  box.id = 'pw-box'; box.className = 'imp';
+  box.innerHTML = `<summary>🔑 Passwörter ändern</summary>
+    ${form('pw-coach', 'Coach-Passwort', `Für die Coach-Anmeldung (Benutzer ${esc(PORTAL_EMAIL)}). Danach müssen sich alle Coaches mit dem neuen Passwort neu anmelden – also das neue Passwort an alle weitergeben.`)}
+    ${form('pw-admin', 'Admin-Passwort', `Dein eigenes Passwort für den Admin-Login (Benutzer ${esc(ADMIN_EMAIL)}).`)}`;
+  $('#note').appendChild(box);
+  for (const [id, email] of [['#pw-coach', PORTAL_EMAIL], ['#pw-admin', ADMIN_EMAIL]]) {
+    const f = $(id);
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const msg = f.querySelector('.imp-msg'), btn = f.querySelector('button');
+      const alt = f.alt.value, neu = f.neu.value, neu2 = f.neu2.value;
+      const fehler = t => { msg.className = 'imp-msg err'; msg.textContent = t; };
+      if (neu !== neu2) return fehler('Die neuen Passwörter stimmen nicht überein.');
+      if (neu.length < 8) return fehler('Das neue Passwort muss mindestens 8 Zeichen haben.');
+      if (neu === alt) return fehler('Das neue Passwort ist dasselbe wie das alte.');
+      btn.disabled = true; msg.className = 'imp-msg'; msg.textContent = 'ändert …';
+      try {
+        await aenderePasswort(email, alt, neu);
+        f.reset(); msg.textContent = 'Passwort geändert.' + (email === PORTAL_EMAIL ? ' Bitte das neue Passwort an die Coaches weitergeben.' : '');
+      } catch (err) { console.error(err); fehler(PW_FEHLER(err?.code || '')); }
+      finally { btn.disabled = false; }
+    });
+  }
+}
+
+// Ändert das Passwort eines Benutzers. Eigener Admin-Benutzer: erneut bestätigen und ändern.
+// Coach-Benutzer: in einer zweiten, getrennten Firebase-Instanz anmelden, damit die Admin-Sitzung bestehen bleibt.
+async function aenderePasswort(email, alt, neu) {
+  const a = fb.auth;
+  if (email === fb.authObj.currentUser?.email) {
+    const user = fb.authObj.currentUser;
+    await a.reauthenticateWithCredential(user, a.EmailAuthProvider.credential(email, alt));
+    await a.updatePassword(user, neu);
+    return;
+  }
+  const zweit = fb.initializeApp(firebaseConfig, 'pw-' + Date.now());
+  const zAuth = a.getAuth(zweit);
+  try {
+    await a.setPersistence?.(zAuth, a.inMemoryPersistence);
+    const cred = await a.signInWithEmailAndPassword(zAuth, email, alt);
+    await a.updatePassword(cred.user, neu);
+  } finally {
+    try { await a.signOut(zAuth); } catch {}
+  }
+}
+
 // ---------- Firebase ----------
 async function saveKg(sel) {
   const id = sel.dataset.id, v = sel.value, ok = $('#ok-' + id);
@@ -458,7 +522,7 @@ async function initFirebase(standText) {
   const [{ initializeApp }, auth, fs] = await Promise.all([
     import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
   const app = initializeApp(firebaseConfig);
-  fb = { auth, fs, authObj: auth.getAuth(app), db: fs.getFirestore(app), unsub: null };
+  fb = { auth, fs, initializeApp, authObj: auth.getAuth(app), db: fs.getFirestore(app), unsub: null };
   $('#stand').textContent = standText;
   auth.onAuthStateChanged(fb.authObj, user => {
     fb.unsub?.(); fb.unsub = null;
@@ -483,7 +547,7 @@ async function initFirebase(standText) {
       update();
     }, err => { console.error(err); $('#list').innerHTML = `<div class="empty">Einteilung konnte nicht geladen werden (${esc(err.code || err.message)}).</div>`; });
     fb.unsub = () => { unsubSpiele(); unsubKg(); };
-    if (MODE === 'admin') renderImport();
+    if (MODE === 'admin') { renderImport(); renderPasswort(); }
     update();
   });
 }

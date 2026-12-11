@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-11T05:58:44.232Z",
+ "stand": "2026-12-11T11:19:20.259Z",
  "clubId": 1588,
  "teams": 33,
  "anzahl": 512,
@@ -4906,9 +4906,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2966560,
@@ -5126,9 +5126,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Dessauerstraße, unten",
-   "hallenId": 107804,
-   "adresse": "Dessauerstraße 63, 12249 Berlin"
+   "halle": "Lippstädter Straße 5, oben",
+   "hallenId": 107927,
+   "adresse": "Lippstädter Straße 5, 12207 Berlin"
   },
   {
    "id": 2964890,
@@ -5258,9 +5258,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2966341,
@@ -5456,9 +5456,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2962490,
@@ -5500,9 +5500,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2997140,
@@ -5522,9 +5522,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Alt-Moabit",
+   "hallenId": 465,
+   "adresse": "Alt-Moabit 10, 10557 Berlin"
   },
   {
    "id": 2996904,
@@ -5544,9 +5544,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Nostitzstraße (oben)",
+   "hallenId": 109034,
+   "adresse": "Nostitzstraße 60, 10961 Berlin"
   },
   {
    "id": 2968324,
@@ -5566,9 +5566,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2995359,
@@ -5588,9 +5588,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2996935,
@@ -5632,9 +5632,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2964219,
@@ -5654,9 +5654,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Dessauerstraße, unten",
-   "hallenId": 107804,
-   "adresse": "Dessauerstraße 63, 12249 Berlin"
+   "halle": "Seydlitzstraße",
+   "hallenId": 107988,
+   "adresse": "Seydlitzstraße 30, 12249 Berlin"
   },
   {
    "id": 2967953,
@@ -5676,9 +5676,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Cyclopstraße",
-   "hallenId": 107800,
-   "adresse": "Cyclopstraße 7, 13437 Berlin"
+   "halle": "Am Freibad",
+   "hallenId": 109521,
+   "adresse": "Am Freibad 2, 13469 Berlin"
   },
   {
    "id": 2995867,
@@ -5698,9 +5698,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2861121,
@@ -5742,9 +5742,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2972258,
@@ -5786,9 +5786,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Emser Straße, unten",
+   "hallenId": 487,
+   "adresse": "Emser Straße 52, 10719 Berlin"
   },
   {
    "id": 2965429,
@@ -5852,9 +5852,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wichertstraße",
+   "hallenId": 398,
+   "adresse": "Wichertstraße 25, 10439 Berlin"
   },
   {
    "id": 2963055,
@@ -5918,9 +5918,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wichertstraße",
+   "hallenId": 398,
+   "adresse": "Wichertstraße 25, 10439 Berlin"
   },
   {
    "id": 2963657,
@@ -5962,9 +5962,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Bernau - Zepernicker Chaussee",
-   "hallenId": 107775,
-   "adresse": "Zepernicker Chaussee 22, 16321 Bernau bei Berlin"
+   "halle": "Bernau - Wasserturm",
+   "hallenId": 107774,
+   "adresse": "Oranienburger Straße 1, 16321 Bernau bei Berlin"
   },
   {
    "id": 2995479,
@@ -5984,9 +5984,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2962521,
@@ -6072,9 +6072,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2996351,
@@ -6094,9 +6094,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Staakener Feldstraße",
+   "hallenId": 433,
+   "adresse": "Staakener Feldstraße 6-8, 13591 Berlin"
   },
   {
    "id": 2964758,
@@ -6160,9 +6160,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2996911,
@@ -6182,9 +6182,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2995875,
@@ -6204,9 +6204,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Max-Schmeling-Halle A",
+   "hallenId": 105667,
+   "adresse": "Am Falkplatz 1, 10437 Berlin"
   },
   {
    "id": 2963950,
@@ -6292,9 +6292,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Rahnsdorfer Straße",
-   "hallenId": 107950,
-   "adresse": "Rahnsdorfer Straße 35, 12587 Berlin"
+   "halle": "Bernhard-Bästlein-Straße",
+   "hallenId": 108192,
+   "adresse": "Bernhard-Bästlein-Straße 56, 10367 Berlin"
   },
   {
    "id": 2963824,
@@ -6336,9 +6336,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Ringstraße (Lichterfelde)",
+   "hallenId": 107957,
+   "adresse": "Ringstraße 2, 12203 Berlin"
   },
   {
    "id": 2861127,
@@ -6446,9 +6446,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Weddigenweg",
+   "hallenId": 107805,
+   "adresse": "Weddigenweg 68, 12205 Berlin"
   },
   {
    "id": 2967959,
@@ -6666,9 +6666,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2995877,
@@ -6688,9 +6688,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2966773,
@@ -6754,9 +6754,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2964769,
@@ -6776,9 +6776,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2966378,
@@ -6820,9 +6820,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Hauptstraße (Halle 1)",
+   "hallenId": 107855,
+   "adresse": "Hauptstraße 66, 13127 Berlin"
   },
   {
    "id": 2963847,
@@ -6908,9 +6908,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2962043,
@@ -6996,9 +6996,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Baumeisterstraße",
+   "hallenId": 109522,
+   "adresse": "Otzenstraße 16, 12159 Berlin"
   },
   {
    "id": 2996578,
@@ -7018,9 +7018,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Greifenhagener Straße",
+   "hallenId": 108191,
+   "adresse": "Greifenhagener Straße 58, 10437 Berlin"
   },
   {
    "id": 2996359,
@@ -7040,9 +7040,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2996867,
@@ -7062,9 +7062,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Greifenhagener Straße",
+   "hallenId": 108191,
+   "adresse": "Greifenhagener Straße 58, 10437 Berlin"
   },
   {
    "id": 2972267,
@@ -7106,9 +7106,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Schleusinger Straße",
+   "hallenId": 107971,
+   "adresse": "Schleusinger Straße 17, 12687 Berlin"
   },
   {
    "id": 2995347,
@@ -7128,9 +7128,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2964649,
@@ -7216,9 +7216,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Münchener Straße, oben",
+   "hallenId": 107919,
+   "adresse": "Münchener Straße 49, 10779 Berlin"
   },
   {
    "id": 2963437,
@@ -7260,9 +7260,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2995863,
@@ -7282,9 +7282,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Blücherstraße (rechts)",
+   "hallenId": 107778,
+   "adresse": "Blücherstraße 46, 10961 Berlin"
   },
   {
    "id": 2861142,
@@ -7480,9 +7480,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Alt-Moabit",
+   "hallenId": 465,
+   "adresse": "Alt-Moabit 10, 10557 Berlin"
   },
   {
    "id": 2995338,
@@ -7502,9 +7502,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Knaackstraße",
+   "hallenId": 107877,
+   "adresse": "Knaackstraße 67, 10435 Berlin"
   },
   {
    "id": 2962337,
@@ -7568,9 +7568,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2995350,
@@ -7590,9 +7590,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Max-Schmeling-Halle A",
+   "hallenId": 105667,
+   "adresse": "Am Falkplatz 1, 10437 Berlin"
   },
   {
    "id": 2997152,
@@ -7612,9 +7612,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Hussitenstraße (links)",
+   "hallenId": 108700,
+   "adresse": "Hussitenstraße 47, 13355 Berlin"
   },
   {
    "id": 2996389,
@@ -7634,9 +7634,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2968346,
@@ -7656,9 +7656,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2996872,
@@ -7678,9 +7678,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2967837,
@@ -7766,9 +7766,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Seydlitzstraße",
-   "hallenId": 107988,
-   "adresse": "Seydlitzstraße 30, 12249 Berlin"
+   "halle": "Barbarastraße",
+   "hallenId": 107767,
+   "adresse": "Barbarastraße 9, 12249 Berlin"
   },
   {
    "id": 2995885,
@@ -7788,9 +7788,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Eisenzahnstraße, unten",
+   "hallenId": 108302,
+   "adresse": "Eisenzahnstraße 47-48, 10709 Berlin"
   },
   {
    "id": 2996920,
@@ -7810,9 +7810,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Teltower Damm (neu)",
+   "hallenId": 498,
+   "adresse": "Teltower Damm 87, 14167 Berlin"
   },
   {
    "id": 2995482,
@@ -7832,9 +7832,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Alt-Moabit",
+   "hallenId": 465,
+   "adresse": "Alt-Moabit 10, 10557 Berlin"
   },
   {
    "id": 2963692,
@@ -7942,9 +7942,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Nostitzstraße (unten)",
+   "hallenId": 109035,
+   "adresse": "Nostitzstraße 60, 10961 Berlin"
   },
   {
    "id": 2996581,
@@ -7964,9 +7964,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Kopenhagener Straße, rechts",
+   "hallenId": 108727,
+   "adresse": "Kopenhagener Straße 50, 10437 Berlin"
   },
   {
    "id": 2996407,
@@ -7986,9 +7986,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2963710,
@@ -8052,9 +8052,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2966815,
@@ -8316,9 +8316,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2996919,
@@ -8382,9 +8382,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2996929,
@@ -8404,9 +8404,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2996371,
@@ -8426,9 +8426,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2966407,
@@ -8470,9 +8470,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2962092,
@@ -8536,9 +8536,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2860801,
@@ -8624,9 +8624,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Knaackstraße",
+   "hallenId": 107877,
+   "adresse": "Knaackstraße 67, 10435 Berlin"
   },
   {
    "id": 2964790,
@@ -8690,9 +8690,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Albert-Schweitzer-Platz",
+   "hallenId": 376,
+   "adresse": "Karl-Marx-Straße 14, 12043 Berlin"
   },
   {
    "id": 2963125,
@@ -8734,9 +8734,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2962723,
@@ -8822,9 +8822,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2966913,
@@ -8866,9 +8866,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2964800,
@@ -8888,9 +8888,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2968354,
@@ -8910,9 +8910,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Helmholtzstraße",
+   "hallenId": 346,
+   "adresse": "Helmholtzstraße 37, 12459 Berlin"
   },
   {
    "id": 2995892,
@@ -8932,9 +8932,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Am Freibad",
+   "hallenId": 109521,
+   "adresse": "Am Freibad 2, 13469 Berlin"
   },
   {
    "id": 2964685,
@@ -9086,9 +9086,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2963485,
@@ -9108,9 +9108,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2964290,
@@ -9196,9 +9196,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Bernau - Zepernicker Chaussee",
+   "hallenId": 107775,
+   "adresse": "Zepernicker Chaussee 22, 16321 Bernau bei Berlin"
   },
   {
    "id": 2965600,
@@ -9218,9 +9218,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Ringstraße (Lichterfelde)",
+   "hallenId": 107957,
+   "adresse": "Ringstraße 2, 12203 Berlin"
   },
   {
    "id": 2995356,
@@ -9240,9 +9240,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Teltower Damm (neu)",
+   "hallenId": 498,
+   "adresse": "Teltower Damm 87, 14167 Berlin"
   },
   {
    "id": 2972283,
@@ -9284,9 +9284,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Nostitzstraße (unten)",
-   "hallenId": 109035,
-   "adresse": "Nostitzstraße 60, 10961 Berlin"
+   "halle": "Geibelstraße",
+   "hallenId": 353,
+   "adresse": "Geibelstraße 12, 10961 Berlin"
   },
   {
    "id": 2962674,
@@ -9438,9 +9438,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2996942,
@@ -9460,9 +9460,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2962318,
@@ -9702,9 +9702,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Burgemeisterstraße",
+   "hallenId": 107788,
+   "adresse": "Burgemeisterstraße 70, 12103 Berlin"
   },
   {
    "id": 2996887,
@@ -9724,9 +9724,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Heidenheimer Straße",
+   "hallenId": 400,
+   "adresse": "Heidenheimer Straße 53-55, 13467 Berlin"
   },
   {
    "id": 2965506,
@@ -9900,9 +9900,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Eisenzahnstraße, unten",
+   "hallenId": 108302,
+   "adresse": "Eisenzahnstraße 47-48, 10709 Berlin"
   },
   {
    "id": 2964305,
@@ -9944,9 +9944,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Berolinastraße",
+   "hallenId": 107776,
+   "adresse": "Berolinastraße 8, 10178 Berlin"
   },
   {
    "id": 2964820,
@@ -9966,9 +9966,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2967925,
@@ -10164,9 +10164,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2996946,
@@ -10186,9 +10186,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wichertstraße",
+   "hallenId": 398,
+   "adresse": "Wichertstraße 25, 10439 Berlin"
   },
   {
    "id": 2996610,
@@ -10208,9 +10208,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Schleusinger Straße",
+   "hallenId": 107971,
+   "adresse": "Schleusinger Straße 17, 12687 Berlin"
   },
   {
    "id": 2966996,
@@ -10230,9 +10230,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wichertstraße",
+   "hallenId": 398,
+   "adresse": "Wichertstraße 25, 10439 Berlin"
   },
   {
    "id": 2963385,
@@ -10252,9 +10252,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2962151,
@@ -10318,9 +10318,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2963690,
@@ -10340,9 +10340,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "Spielplantag - Terminabsprache",
-   "hallenId": 108039,
-   "adresse": "###, ### Berlin"
+   "halle": "Alt-Moabit",
+   "hallenId": 465,
+   "adresse": "Alt-Moabit 10, 10557 Berlin"
   },
   {
    "id": 2963732,
@@ -10560,9 +10560,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2997174,
@@ -10582,9 +10582,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2996948,
@@ -10670,9 +10670,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2996392,
@@ -10692,9 +10692,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2962551,
@@ -10780,9 +10780,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Hauptstraße (Halle 2)",
+   "hallenId": 108311,
+   "adresse": "Hauptstraße 66, 13127 Berlin"
   },
   {
    "id": 2962179,
@@ -10824,9 +10824,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Teltow - Elbestraße",
+   "hallenId": 108003,
+   "adresse": "Elbestraße 34, 14513 Teltow"
   },
   {
    "id": 2996380,
@@ -10846,9 +10846,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Teltower Damm (neu)",
+   "hallenId": 498,
+   "adresse": "Teltower Damm 87, 14167 Berlin"
   },
   {
    "id": 2963906,
@@ -11000,9 +11000,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2966687,
@@ -11044,9 +11044,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Putbusser Straße",
+   "hallenId": 107947,
+   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2997162,
@@ -11066,9 +11066,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Potsdam - Gagarinstraße",
+   "hallenId": 109179,
+   "adresse": "Gagarinstraße 5, 14480 Potsdam"
   },
   {
    "id": 2964119,
@@ -11242,9 +11242,9 @@
    "ergebnis": null,
    "abgesagt": false,
    "verzicht": false,
-   "halle": "N.N.",
-   "hallenId": 108037,
-   "adresse": "###, 10437 Berlin"
+   "halle": "Adalbertstraße, oben",
+   "hallenId": 108994,
+   "adresse": "Adalbertstraße 53, 10179 Berlin"
   },
   {
    "id": 2963588,

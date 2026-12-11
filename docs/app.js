@@ -3,7 +3,7 @@ import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js'
 
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'view';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
-const HALLEN = [['', 'Alle Heimspiele'], ['Wiesenstraße', 'Nur Wiesenstraße'], ['Putbusser Straße', 'Nur Putbusser']];
+const HALLEN = [['alle', 'Alle Heimspiele'], ['Wiesenstraße', 'Nur Wiesenstraße'], ['Putbusser Straße', 'Nur Putbusser']];
 const TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const heute = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD in lokaler Zeit
 
@@ -11,7 +11,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let SPIELE = [], TEAMS = [], KG = {}, fb = null;
-const state = { halle: '', team: '', ohneKg: false, auswaerts: false };
+// heim: 'alle' | Hallenname | '' (keine Heimspiele)
+const state = { heim: 'alle', team: '', ohneKg: false, auswaerts: false };
 
 // ---------- Daten ----------
 function label(s) {
@@ -72,13 +73,19 @@ function card(s) {
 }
 
 function renderFilters() {
-  const halls = HALLEN.map(([v, t]) => `<label class="chip"><input type="checkbox" data-halle="${esc(v)}"${state.halle === v ? ' checked' : ''}> ${t}</label>`).join('');
+  const halls = HALLEN.map(([v, t]) => `<label class="chip"><input type="checkbox" data-halle="${esc(v)}"${state.heim === v ? ' checked' : ''}> ${t}</label>`).join('');
   const teamSel = `<select id="f-team"><option value="">Alle Teams</option>${TEAMS.map(t => `<option${t === state.team ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const ohne = MODE === 'admin' && fb ? `<label class="chip"><input type="checkbox" id="f-ohne"${state.ohneKg ? ' checked' : ''}> Nur ohne KG</label>` : '';
-  const aus = `<label class="chip away-chip"><input type="checkbox" id="f-aus"${state.auswaerts ? ' checked' : ''}> Auswärtsspiele zeigen</label>`;
+  const aus = `<label class="chip away-chip"><input type="checkbox" id="f-aus"${state.auswaerts ? ' checked' : ''}> Auswärtsspiele</label>`;
   $('#filters').innerHTML = `<div class="halls">${halls}${aus}</div>${teamSel}${ohne}`;
   // Halle anhaken = nur diese Halle; Haken wieder wegnehmen = zurück zu allen Heimspielen
-  document.querySelectorAll('[data-halle]').forEach(cb => cb.addEventListener('change', () => { state.halle = cb.checked ? cb.dataset.halle : ''; update(); }));
+  // Halle anhaken = nur diese Halle; Halle abhaken = wieder alle Heimspiele;
+  // „Alle Heimspiele“ abhaken = gar keine Heimspiele (z. B. um nur Auswärtsspiele zu sehen)
+  document.querySelectorAll('[data-halle]').forEach(cb => cb.addEventListener('change', () => {
+    const v = cb.dataset.halle;
+    state.heim = cb.checked ? v : (v === 'alle' ? '' : 'alle');
+    update();
+  }));
   $('#f-team').addEventListener('change', e => { state.team = e.target.value; update(); });
   $('#f-aus').addEventListener('change', e => { state.auswaerts = e.target.checked; update(); });
   $('#f-ohne')?.addEventListener('change', e => { state.ohneKg = e.target.checked; update(); });
@@ -91,19 +98,22 @@ function update() {
 function renderList() {
   // Hallenfilter gilt für Heimspiele; Auswärtsspiele kommen per Haken dazu
   const list = SPIELE.filter(s =>
-    (s.heimspiel ? (!state.halle || s.halle === state.halle) : state.auswaerts) &&
+    (s.heimspiel ? (state.heim === 'alle' || s.halle === state.heim) : state.auswaerts) &&
     (!state.team || s.label === state.team || KG[s.id] === state.team) &&
     (!state.ohneKg || (s.heimspiel && !KG[s.id])));
   const heim = list.filter(s => s.heimspiel), aus = list.length - heim.length;
   const offenCount = fb ? heim.filter(s => !KG[s.id]).length : 0;
-  $('#count').textContent = `${heim.length} Heimspiel${heim.length === 1 ? '' : 'e'}` + (state.auswaerts ? ` · ${aus} Auswärtsspiel${aus === 1 ? '' : 'e'}` : '') + (fb ? ` · ${offenCount} ohne KG` : '');
+  $('#count').textContent = [
+    state.heim && `${heim.length} Heimspiel${heim.length === 1 ? '' : 'e'}`,
+    state.auswaerts && `${aus} Auswärtsspiel${aus === 1 ? '' : 'e'}`,
+    fb && state.heim && `${offenCount} ohne KG`].filter(Boolean).join(' · ');
   let html = '', lastDay = '', lastHall = null;
   for (const s of list) {
     if (s.datum !== lastDay) {
       html += `<h2 class="day${s.datum === heute ? ' today' : ''}">${fmtDay(s.datum)}${s.datum === heute ? ' · heute' : ''}</h2>`;
       lastDay = s.datum; lastHall = null;
     }
-    if ((!state.halle || state.auswaerts) && s.gruppe !== lastHall) {
+    if ((state.heim === 'alle' || state.auswaerts) && s.gruppe !== lastHall) {
       const m = maps(s);
       html += !s.heimspiel ? `<h3 class="hall away">Auswärts</h3>`
         : offen(s.halle) ? `<h3 class="hall">Halle noch offen</h3>`
@@ -112,7 +122,7 @@ function renderList() {
     }
     html += card(s);
   }
-  if (!list.length) html = '<div class="empty">Keine Spiele für diese Auswahl.</div>';
+  if (!list.length) html = `<div class="empty">${!state.heim && !state.auswaerts ? 'Bitte Heimspiele oder Auswärtsspiele anhaken.' : 'Keine Spiele für diese Auswahl.'}</div>`;
   $('#list').innerHTML = html;
   if (MODE === 'admin' && fb) document.querySelectorAll('.kg select[data-id]').forEach(sel => sel.addEventListener('change', () => saveKg(sel)));
 }

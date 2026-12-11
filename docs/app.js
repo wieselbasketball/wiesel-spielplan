@@ -1,5 +1,5 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=23';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=24';
 
 // public = ohne Login, ohne Kampfgericht · view = Coaches (Login, KG lesen) · admin = Sportwart (KG + Import)
 const MODE = ['admin', 'public'].includes(document.body.dataset.mode) ? document.body.dataset.mode : 'view';
@@ -556,7 +556,8 @@ async function initFirebase(standText) {
   auth.onAuthStateChanged(fb.authObj, user => {
     fb.unsub?.(); fb.unsub = null;
     if (!user) return showLogin();
-    if (MODE === 'admin' && user.email !== ADMIN_EMAIL) { auth.signOut(fb.authObj); return showLogin('Kein Admin-Zugang.'); }
+    // Coach auf der Admin-Seite: NICHT abmelden (sonst ist auch die Coach-Anmeldung weg), nur Admin-Login anbieten
+    if (MODE === 'admin' && user.email !== ADMIN_EMAIL) return showLogin('Du bist als Coach angemeldet. Für den Admin-Bereich bitte das Admin-Passwort eingeben.');
     $('#login').hidden = true; $('#app').hidden = false;
     $('#stand').innerHTML = `${esc(standText)}<button id="logout">Abmelden</button>`;
     $('#logout').addEventListener('click', () => auth.signOut(fb.authObj));

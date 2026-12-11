@@ -1,5 +1,5 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=14';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=15';
 
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'view';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -10,7 +10,7 @@ const heute = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD in lokaler Z
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let SPIELE = [], TEAMS = [], KG = {}, fb = null;
+let SPIELE = [], TEAMS = [], KG = {}, fb = null, AKTUELL = [];
 // heim: 'alle' | Hallenname | '' (keine Heimspiele)
 // kg: '' = alle, '__offen' = ohne Kampfgericht, sonst Teamname (wer KG macht)
 const state = { heim: 'alle', team: '', kg: '', auswaerts: false };
@@ -100,17 +100,21 @@ function renderList() {
   const nichts = !state.heim && !state.auswaerts;
   const heimSel = nichts ? 'alle' : state.heim, ausSel = nichts || state.auswaerts;
   // Hallenfilter gilt für Heimspiele; Auswärtsspiele kommen per Haken dazu
-  const list = SPIELE.filter(s =>
+  const list = AKTUELL = SPIELE.filter(s =>
     (s.heimspiel ? (heimSel === 'alle' || s.halle === heimSel) : ausSel) &&
     (!state.team || s.label === state.team) &&
     // Kampfgericht-Filter betrifft nur Heimspiele
     (!state.kg || (s.heimspiel && (state.kg === '__offen' ? !KG[s.id] : KG[s.id] === state.kg))));
   const heim = list.filter(s => s.heimspiel), aus = list.length - heim.length;
   const offenCount = fb ? heim.filter(s => !KG[s.id]).length : 0;
-  $('#count').textContent = [
+  const zaehler = [
     heimSel && `${heim.length} Heimspiel${heim.length === 1 ? '' : 'e'}`,
     ausSel && `${aus} Auswärtsspiel${aus === 1 ? '' : 'e'}`,
     fb && heimSel && `${offenCount} ohne KG`].filter(Boolean).join(' · ');
+  $('#count').innerHTML = `<span>${esc(zaehler)}</span>` + (list.length
+    ? `<span class="export"><button id="ex-csv" type="button">Excel</button><button id="ex-print" type="button">Drucken / PDF</button></span>` : '');
+  $('#ex-csv')?.addEventListener('click', exportCsv);
+  $('#ex-print')?.addEventListener('click', () => window.print());
   let html = '', lastDay = '', lastHall = null;
   for (const s of list) {
     if (s.datum !== lastDay) {
@@ -129,6 +133,26 @@ function renderList() {
   if (!list.length) html = `<div class="empty">Keine Spiele für diese Auswahl.</div>`;
   $('#list').innerHTML = html;
   if (MODE === 'admin' && fb) document.querySelectorAll('.kg select[data-id]').forEach(sel => sel.addEventListener('change', () => saveKg(sel)));
+}
+
+// ---------- Export ----------
+// Exportiert genau die gerade gefilterte Liste
+function exportCsv() {
+  const kopf = ['Datum', 'Tag', 'Uhrzeit', 'Team', 'Heim', 'Gast', 'Heim/Auswärts', 'Liga', 'Halle', 'Adresse', 'Kampfgericht', 'Status'];
+  const zelle = v => { const t = String(v ?? ''); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const zeilen = AKTUELL.map(s => {
+    const dt = new Date(s.datum + 'T12:00:00');
+    return [dt.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }), TAGE[dt.getDay()], zeit(s), s.label, s.heim, s.gast,
+      s.heimspiel ? 'Heim' : 'Auswärts', s.liga, offen(s.halle) ? 'offen' : s.halle, offen(s.halle) ? '' : s.adresse,
+      s.heimspiel && fb ? (KG[s.id] || 'offen') : '', s.abgesagt ? 'abgesagt' : ''];
+  });
+  // Semikolon + BOM, damit Excel (deutsch) Umlaute und Spalten richtig erkennt
+  const csv = '\ufeff' + [kopf, ...zeilen].map(z => z.map(zelle).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `wiesel-spielplan-${heute}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
 // ---------- Firebase ----------

@@ -17,7 +17,29 @@ main { max-width:900px; margin:0 auto; padding:14px 12px 60px; }
 .chip { display:inline-flex; align-items:center; gap:7px; background:#fff; border:1px solid var(--line); border-radius:8px; padding:9px 12px; font-size:15px; cursor:pointer; user-select:none; }
 .chip input { accent-color:var(--red); width:16px; height:16px; margin:0; }
 .chip:has(input:checked) { border-color:var(--red); font-weight:600; }
-.count { font-size:13px; color:var(--muted); margin:-2px 0 6px; }
+.count { font-size:13px; color:var(--muted); margin:-2px 0 6px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; }
+.export { display:flex; gap:6px; }
+.export button { font:inherit; font-size:13px; font-weight:600; background:#fff; border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer; color:var(--black); }
+.export button:hover { border-color:var(--black); }
+/* Druckansicht: nur Liste, kompakt, Farben erhalten */
+@media print {
+  @page { margin:12mm; }
+  * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body { background:#fff; }
+  header { position:static; padding:6px 0; background:#fff; color:#000; }
+  header h1, header h1 span { color:#000; }
+  .admin-tag, .stand button, .filters, .export, #note { display:none !important; }
+  .stand { color:#555; }
+  main { padding:0; max-width:none; }
+  .day { margin:10px 0 4px; font-size:15px; break-after:avoid; }
+  .hall { margin:4px 0 3px; font-size:12px; break-after:avoid; }
+  .hall a { text-decoration:none; }
+  .card { break-inside:avoid; border:1px solid #ddd; border-left-width:4px; padding:5px 8px; margin-bottom:4px; }
+  .time { font-size:15px; } .match { font-size:13px; } .meta { font-size:11px; }
+  .kg { min-height:0; padding:3px 4px; } .kg .val { font-size:15px; }
+  .kg select { appearance:none; -webkit-appearance:none; border:0; background:transparent; color:inherit; }
+  .kg .saved { display:none; }
+}
 .day { margin:18px 0 8px; font-size:19px; font-weight:800; display:flex; align-items:center; gap:10px; }
 .day::after { content:""; flex:1; height:2px; background:var(--line); }
 .day.today { color:var(--red); }

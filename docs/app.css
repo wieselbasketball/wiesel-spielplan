@@ -23,6 +23,11 @@ main { max-width:900px; margin:0 auto; padding:14px 12px 60px; }
 .hall { margin:10px 0 6px; font-size:15px; font-weight:700; color:var(--muted); }
 .hall a { color:inherit; }
 .card { background:#fff; border-radius:10px; padding:10px 10px 10px 12px; margin-bottom:8px; display:grid; grid-template-columns:50px 1fr 124px; gap:2px 12px; align-items:center; border-left:4px solid var(--red); }
+.card.away { border-left-color:#bbb; grid-template-columns:50px 1fr; }
+.card.away .badge { background:var(--black); }
+.card.away .meta a { color:var(--muted); }
+.hall.away { color:var(--black); }
+.away-chip { border-style:dashed; }
 .card.abgesagt { opacity:.5; }
 .card.abgesagt .match { text-decoration:line-through; }
 .time { font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:20px; line-height:1.1; grid-row:1 / span 2; align-self:start; padding-top:2px; }
@@ -50,4 +55,4 @@ main { max-width:900px; margin:0 auto; padding:14px 12px 60px; }
 .login input { width:100%; font:inherit; font-size:16px; padding:11px 12px; border:1px solid var(--line); border-radius:8px; margin-bottom:10px; }
 .login button { width:100%; font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:18px; letter-spacing:1px; text-transform:uppercase; background:var(--red); color:#fff; border:0; border-radius:8px; padding:11px; cursor:pointer; }
 .login .err { color:var(--red); font-size:14px; min-height:20px; }
-@media (max-width:520px){ .card{ grid-template-columns:44px 1fr 112px; gap:2px 8px; padding-right:8px; } .time{font-size:18px;} .kg .val{font-size:20px;} }
+@media (max-width:520px){ .card{ grid-template-columns:44px 1fr 112px; gap:2px 8px; padding-right:8px; } .card.away{ grid-template-columns:44px 1fr; } .time{font-size:18px;} .kg .val{font-size:20px;} }

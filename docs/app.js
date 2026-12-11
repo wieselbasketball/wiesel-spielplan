@@ -11,7 +11,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let SPIELE = [], TEAMS = [], KG = {}, fb = null;
-const state = { halle: '', team: '', ohneKg: false };
+const state = { halle: '', team: '', ohneKg: false, auswaerts: false };
 
 // ---------- Daten ----------
 function label(s) {
@@ -32,9 +32,10 @@ async function loadSpiele() {
   const r = await fetch('data/spiele.json?t=' + Date.now());
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const d = await r.json();
-  SPIELE = d.spiele.filter(s => s.heimspiel && s.datum >= heute)
-    .map(s => ({ ...s, label: label(s) }))
-    .sort((a, b) => a.datum.localeCompare(b.datum) || (offen(a.halle) - offen(b.halle)) || String(a.halle).localeCompare(String(b.halle)) || String(a.zeit).localeCompare(String(b.zeit)));
+  // Gruppe innerhalb eines Tages: Heimspiele je Halle, dann alle Auswärtsspiele zusammen
+  SPIELE = d.spiele.filter(s => s.datum >= heute)
+    .map(s => ({ ...s, label: label(s), gruppe: s.heimspiel ? (offen(s.halle) ? '1' : '0') + s.halle : '2' }))
+    .sort((a, b) => a.datum.localeCompare(b.datum) || a.gruppe.localeCompare(b.gruppe) || String(a.zeit).localeCompare(String(b.zeit)));
   TEAMS = [...new Set(d.spiele.map(label))].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
   const st = new Date(d.stand);
   return `Stand ${st.toLocaleDateString('de-DE')}`;
@@ -53,6 +54,15 @@ function kgHtml(s) {
 
 function card(s) {
   const kgDienst = state.team && s.label !== state.team && KG[s.id] === state.team;
+  if (!s.heimspiel) {
+    const m = maps(s);
+    const halle = offen(s.halle) ? 'Halle noch offen' : (m ? `<a href="${m}" target="_blank" rel="noopener">${esc(s.halle)}</a>` : esc(s.halle));
+    return `<div class="card away${s.abgesagt ? ' abgesagt' : ''}">
+    <div class="time">${esc(zeit(s))}</div>
+    <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}</div>
+    <div class="meta">${esc(s.liga)} · ${halle}</div>
+  </div>`;
+  }
   return `<div class="card${s.abgesagt ? ' abgesagt' : ''}">
     <div class="time">${esc(zeit(s))}</div>
     <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}${kgDienst ? ' <span class="badge" style="background:#111">KG-Dienst</span>' : ''}</div>
@@ -65,10 +75,12 @@ function renderFilters() {
   const halls = HALLEN.map(([v, t]) => `<label class="chip"><input type="checkbox" data-halle="${esc(v)}"${state.halle === v ? ' checked' : ''}> ${t}</label>`).join('');
   const teamSel = `<select id="f-team"><option value="">Alle Teams</option>${TEAMS.map(t => `<option${t === state.team ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const ohne = MODE === 'admin' && fb ? `<label class="chip"><input type="checkbox" id="f-ohne"${state.ohneKg ? ' checked' : ''}> Nur ohne KG</label>` : '';
-  $('#filters').innerHTML = `<div class="halls">${halls}</div>${teamSel}${ohne}`;
+  const aus = `<label class="chip away-chip"><input type="checkbox" id="f-aus"${state.auswaerts ? ' checked' : ''}> Auswärtsspiele zeigen</label>`;
+  $('#filters').innerHTML = `<div class="halls">${halls}${aus}</div>${teamSel}${ohne}`;
   // Halle anhaken = nur diese Halle; Haken wieder wegnehmen = zurück zu allen Heimspielen
   document.querySelectorAll('[data-halle]').forEach(cb => cb.addEventListener('change', () => { state.halle = cb.checked ? cb.dataset.halle : ''; update(); }));
   $('#f-team').addEventListener('change', e => { state.team = e.target.value; update(); });
+  $('#f-aus').addEventListener('change', e => { state.auswaerts = e.target.checked; update(); });
   $('#f-ohne')?.addEventListener('change', e => { state.ohneKg = e.target.checked; update(); });
 }
 
@@ -77,27 +89,30 @@ function update() {
 }
 
 function renderList() {
+  // Hallenfilter gilt für Heimspiele; Auswärtsspiele kommen per Haken dazu
   const list = SPIELE.filter(s =>
-    (!state.halle || s.halle === state.halle) &&
+    (s.heimspiel ? (!state.halle || s.halle === state.halle) : state.auswaerts) &&
     (!state.team || s.label === state.team || KG[s.id] === state.team) &&
-    (!state.ohneKg || !KG[s.id]));
-  const offenCount = fb ? list.filter(s => !KG[s.id]).length : 0;
-  $('#count').textContent = `${list.length} Heimspiel${list.length === 1 ? '' : 'e'}` + (fb ? ` · ${offenCount} ohne KG` : '');
+    (!state.ohneKg || (s.heimspiel && !KG[s.id])));
+  const heim = list.filter(s => s.heimspiel), aus = list.length - heim.length;
+  const offenCount = fb ? heim.filter(s => !KG[s.id]).length : 0;
+  $('#count').textContent = `${heim.length} Heimspiel${heim.length === 1 ? '' : 'e'}` + (state.auswaerts ? ` · ${aus} Auswärtsspiel${aus === 1 ? '' : 'e'}` : '') + (fb ? ` · ${offenCount} ohne KG` : '');
   let html = '', lastDay = '', lastHall = null;
   for (const s of list) {
     if (s.datum !== lastDay) {
       html += `<h2 class="day${s.datum === heute ? ' today' : ''}">${fmtDay(s.datum)}${s.datum === heute ? ' · heute' : ''}</h2>`;
       lastDay = s.datum; lastHall = null;
     }
-    if (!state.halle && s.halle !== lastHall) {
+    if ((!state.halle || state.auswaerts) && s.gruppe !== lastHall) {
       const m = maps(s);
-      html += offen(s.halle) ? `<h3 class="hall">Halle noch offen</h3>`
+      html += !s.heimspiel ? `<h3 class="hall away">Auswärts</h3>`
+        : offen(s.halle) ? `<h3 class="hall">Halle noch offen</h3>`
         : `<h3 class="hall">${m ? `<a href="${m}" target="_blank" rel="noopener">${esc(s.halle)}</a>` : esc(s.halle)}</h3>`;
-      lastHall = s.halle;
+      lastHall = s.gruppe;
     }
     html += card(s);
   }
-  if (!list.length) html = '<div class="empty">Keine Heimspiele für diese Auswahl.</div>';
+  if (!list.length) html = '<div class="empty">Keine Spiele für diese Auswahl.</div>';
   $('#list').innerHTML = html;
   if (MODE === 'admin' && fb) document.querySelectorAll('.kg select[data-id]').forEach(sel => sel.addEventListener('change', () => saveKg(sel)));
 }

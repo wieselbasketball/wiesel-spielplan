@@ -1,5 +1,5 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=10';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=11';
 
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'view';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -146,9 +146,12 @@ async function saveKg(sel) {
 
 function showLogin(fehler = '') {
   $('#app').hidden = true; $('#login').hidden = false;
-  $('#login').innerHTML = `<h2>${MODE === 'admin' ? 'Admin-Login' : 'Login'}</h2>
+  const unten = MODE === 'admin'
+    ? `<a class="alt-login" href="./">Doch nur Coach? Zurück zur Coach-Anmeldung</a>`
+    : `<a class="alt-login" href="admin.html">Du bist schuld, wenn keiner am Kampfgericht sitzt? → Admin-Login</a>`;
+  $('#login').innerHTML = `<h2>${MODE === 'admin' ? 'Admin-Login' : 'Coach-Anmeldung'}</h2>
     <form id="lf"><input type="password" id="pw" placeholder="Passwort" autocomplete="current-password" autofocus>
-    <div class="err">${esc(fehler)}</div><button>Anmelden</button></form>`;
+    <div class="err">${esc(fehler)}</div><button>Anmelden</button></form>${unten}`;
   $('#lf').addEventListener('submit', async e => {
     e.preventDefault();
     // Hauptseite: Portal- ODER Admin-Passwort; Admin-Seite: nur Admin-Passwort
@@ -176,6 +179,7 @@ async function initFirebase(standText) {
     import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
   const app = initializeApp(firebaseConfig);
   fb = { auth, fs, authObj: auth.getAuth(app), db: fs.getFirestore(app), unsub: null };
+  $('#stand').textContent = standText;
   auth.onAuthStateChanged(fb.authObj, user => {
     fb.unsub?.(); fb.unsub = null;
     if (!user) return showLogin();

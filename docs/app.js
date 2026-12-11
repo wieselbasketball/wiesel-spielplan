@@ -1,5 +1,5 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=13';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=14';
 
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'view';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -12,7 +12,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 let SPIELE = [], TEAMS = [], KG = {}, fb = null;
 // heim: 'alle' | Hallenname | '' (keine Heimspiele)
-const state = { heim: 'alle', team: '', ohneKg: false, auswaerts: false };
+// kg: '' = alle, '__offen' = ohne Kampfgericht, sonst Teamname (wer KG macht)
+const state = { heim: 'alle', team: '', kg: '', auswaerts: false };
 
 // ---------- Daten ----------
 function label(s) {
@@ -54,7 +55,6 @@ function kgHtml(s) {
 }
 
 function card(s) {
-  const kgDienst = state.team && s.label !== state.team && KG[s.id] === state.team;
   if (!s.heimspiel) {
     const m = maps(s);
     const halle = offen(s.halle) ? 'Halle noch offen' : (m ? `<a href="${m}" target="_blank" rel="noopener">${esc(s.halle)}</a>` : esc(s.halle));
@@ -66,7 +66,7 @@ function card(s) {
   }
   return `<div class="card${s.abgesagt ? ' abgesagt' : ''}">
     <div class="time">${esc(zeit(s))}</div>
-    <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}${kgDienst ? ' <span class="badge" style="background:#111">KG-Dienst</span>' : ''}</div>
+    <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}</div>
     <div class="meta">${esc(s.liga)}</div>
     ${kgHtml(s)}
   </div>`;
@@ -74,10 +74,10 @@ function card(s) {
 
 function renderFilters() {
   const halls = HALLEN.map(([v, t]) => `<label class="chip"><input type="checkbox" data-halle="${esc(v)}"${state.heim === v ? ' checked' : ''}> ${t}</label>`).join('');
-  const teamSel = `<select id="f-team"><option value="">Alle Teams</option>${TEAMS.map(t => `<option${t === state.team ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-  const ohne = MODE === 'admin' && fb ? `<label class="chip"><input type="checkbox" id="f-ohne"${state.ohneKg ? ' checked' : ''}> Nur ohne KG</label>` : '';
+  const teamSel = `<select id="f-team"><option value="">Spiele: alle Teams</option>${TEAMS.map(t => `<option${t === state.team ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const kgSel = fb ? `<select id="f-kg"><option value="">Kampfgericht: alle</option><option value="__offen"${state.kg === '__offen' ? ' selected' : ''}>Kampfgericht: noch offen</option>${TEAMS.map(t => `<option value="${esc(t)}"${t === state.kg ? ' selected' : ''}>Kampfgericht: ${esc(t)}</option>`).join('')}</select>` : '';
   const aus = `<label class="chip away-chip"><input type="checkbox" id="f-aus"${state.auswaerts ? ' checked' : ''}> Auswärtsspiele</label>`;
-  $('#filters').innerHTML = `<div class="halls">${halls}${aus}</div>${teamSel}${ohne}`;
+  $('#filters').innerHTML = `<div class="halls">${halls}${aus}</div>${teamSel}${kgSel}`;
   // Halle anhaken = nur diese Halle; Haken wieder wegnehmen = zurück zu allen Heimspielen
   // Halle anhaken = nur diese Halle; Halle abhaken = wieder alle Heimspiele;
   // „Alle Heimspiele“ abhaken = gar keine Heimspiele (z. B. um nur Auswärtsspiele zu sehen)
@@ -88,7 +88,7 @@ function renderFilters() {
   }));
   $('#f-team').addEventListener('change', e => { state.team = e.target.value; update(); });
   $('#f-aus').addEventListener('change', e => { state.auswaerts = e.target.checked; update(); });
-  $('#f-ohne')?.addEventListener('change', e => { state.ohneKg = e.target.checked; update(); });
+  $('#f-kg')?.addEventListener('change', e => { state.kg = e.target.value; update(); });
 }
 
 function update() {
@@ -102,8 +102,9 @@ function renderList() {
   // Hallenfilter gilt für Heimspiele; Auswärtsspiele kommen per Haken dazu
   const list = SPIELE.filter(s =>
     (s.heimspiel ? (heimSel === 'alle' || s.halle === heimSel) : ausSel) &&
-    (!state.team || s.label === state.team || KG[s.id] === state.team) &&
-    (!state.ohneKg || (s.heimspiel && !KG[s.id])));
+    (!state.team || s.label === state.team) &&
+    // Kampfgericht-Filter betrifft nur Heimspiele
+    (!state.kg || (s.heimspiel && (state.kg === '__offen' ? !KG[s.id] : KG[s.id] === state.kg))));
   const heim = list.filter(s => s.heimspiel), aus = list.length - heim.length;
   const offenCount = fb ? heim.filter(s => !KG[s.id]).length : 0;
   $('#count').textContent = [

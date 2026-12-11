@@ -12,5 +12,5 @@ export const firebaseConfig = {
 
 // Zwei Firebase-Benutzer (Authentication → Users):
 // PORTAL_EMAIL darf lesen (Hauptseite), ADMIN_EMAIL darf zusätzlich eintragen (admin.html).
-export const PORTAL_EMAIL = 'portal@weddinger-wiesel.de';
-export const ADMIN_EMAIL = 'admin@weddinger-wiesel.de';
+export const PORTAL_EMAIL = 'spielplan@weddinger-wiesel.de';
+export const ADMIN_EMAIL = 'sportwart@weddinger-wiesel.de';

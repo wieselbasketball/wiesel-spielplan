@@ -27,4 +27,8 @@ jobs:
           git config user.name "wiesel-spielplan-bot"
           git config user.email "actions@users.noreply.github.com"
           git add docs/data
-          git diff --cached --quiet || (git commit -m "Spielplan aktualisiert" && git push)
+          git diff --cached --quiet && exit 0
+          git commit -m "Spielplan aktualisiert"
+          # Falls währenddessen jemand gepusht hat: auf den neuesten Stand setzen und erneut versuchen
+          for i in 1 2 3; do git pull --rebase -q origin main && git push && exit 0; sleep 5; done
+          exit 1

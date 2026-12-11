@@ -3,198 +3,216 @@
   "name": "Weddinger Wiesel e. V.",
   "ak": "Senioren I",
   "geschlecht": "w",
-  "nummer": 1
+  "nummer": 1,
+  "slug": "damen-1",
+  "cpName": "Damen 1"
  },
  "167907": {
   "name": "Weddinger Wiesel 2",
   "ak": "Senioren I",
   "geschlecht": "w",
-  "nummer": 2
+  "nummer": 2,
+  "slug": "damen-2",
+  "cpName": "Damen 2"
  },
  "262378": {
   "name": "Weddinger Wiesel 1",
   "ak": "Senioren I",
   "geschlecht": "m",
-  "nummer": 1
+  "nummer": 1,
+  "slug": "herren-1",
+  "cpName": "Herren 1"
  },
  "262388": {
   "name": "Weddinger Wiesel 1",
   "ak": "U12",
   "geschlecht": "w",
-  "nummer": 1
+  "nummer": 1,
+  "slug": "wu12",
+  "cpName": "wU12-1"
  },
  "262389": {
   "name": "Weddinger Wiesel 1",
   "ak": "U12",
   "geschlecht": "mix",
-  "nummer": 1
+  "nummer": 1,
+  "slug": "mu12-1",
+  "cpName": "mU12"
  },
  "262396": {
   "name": "Weddinger Wiesel 1",
   "ak": "U16",
   "geschlecht": "w",
-  "nummer": 1
+  "nummer": 1,
+  "slug": "wu16",
+  "cpName": "wU16"
  },
  "262404": {
   "name": "Weddinger Wiesel 2",
   "ak": "U10",
   "geschlecht": "mix",
-  "nummer": 2
+  "nummer": 2,
+  "slug": "mu10a",
+  "cpName": "mU10-A"
  },
  "313304": {
   "name": "Weddinger Wiesel 1",
   "ak": "U9",
   "geschlecht": "mix",
-  "nummer": 1
+  "nummer": 1,
+  "slug": "u9",
+  "cpName": "U9"
  },
  "313339": {
   "name": "Weddinger Wiesel 1",
   "ak": "U10",
   "geschlecht": "mix",
-  "nummer": 1
+  "nummer": 1,
+  "slug": "mu10-f",
+  "cpName": "mU10F"
  },
  "313390": {
   "name": "Weddinger Wiesel 1",
   "ak": "U11",
   "geschlecht": "mix",
-  "nummer": 1
+  "nummer": 1,
+  "slug": "mu11f",
+  "cpName": "mU11"
  },
  "313394": {
   "name": "Weddinger Wiesel 2",
   "ak": "Senioren I",
   "geschlecht": "m",
-  "nummer": 2
+  "nummer": 2,
+  "slug": "herren-2",
+  "cpName": "Herren 2"
  },
  "313426": {
   "name": "Weddinger Wiesel 3",
   "ak": "Senioren I",
   "geschlecht": "m",
-  "nummer": 3
+  "nummer": 3,
+  "slug": "herren-3",
+  "cpName": "Herren 3"
  },
  "313477": {
   "name": "Weddinger Wiesel 1",
   "ak": "U18",
   "geschlecht": "mix",
-  "nummer": 1
+  "nummer": 1,
+  "slug": "mu18-1",
+  "cpName": "mU18"
  },
  "313559": {
   "name": "Weddinger Wiesel 1",
   "ak": "U14",
   "geschlecht": "mix",
-  "nummer": 1
+  "nummer": 1,
+  "slug": "mu14-1",
+  "cpName": "mU14-1"
  },
  "313615": {
   "name": "Weddinger Wiesel 1",
   "ak": "U16",
   "geschlecht": "mix",
-  "nummer": 1
+  "nummer": 1,
+  "slug": "mu16-1",
+  "cpName": "mU16-1"
  },
  "314631": {
   "name": "Weddinger Wiesel 2",
   "ak": "U14",
   "geschlecht": "mix",
-  "nummer": 2
+  "nummer": 2,
+  "slug": "mu14-2",
+  "cpName": "mU14-2"
  },
  "315693": {
   "name": "Weddinger Wiesel 1",
   "ak": "U14",
   "geschlecht": "w",
-  "nummer": 1
- },
- "316652": {
-  "name": "Weddinger Wiesel 2",
-  "ak": "U12",
-  "geschlecht": "mix",
-  "nummer": 2
+  "nummer": 1,
+  "slug": "wu14-1",
+  "cpName": "wU14-1"
  },
  "316665": {
   "name": "Weddinger Wiesel 2",
   "ak": "U16",
   "geschlecht": "mix",
-  "nummer": 2
+  "nummer": 2,
+  "slug": "mu16-2",
+  "cpName": "mU16-2"
  },
  "318095": {
   "name": "Weddinger Wiesel 3",
   "ak": "U14",
   "geschlecht": "mix",
-  "nummer": 3
- },
- "318122": {
-  "name": "Weddinger Wiesel 1",
-  "ak": "U10",
-  "geschlecht": "w",
-  "nummer": 1
+  "nummer": 3,
+  "slug": "mu14-3",
+  "cpName": "mU14-3"
  },
  "318512": {
   "name": "Weddinger Wiesel 2",
   "ak": "U12",
   "geschlecht": "w",
-  "nummer": 2
+  "nummer": 2,
+  "slug": "wu12-2",
+  "cpName": "wU12-2"
  },
  "319298": {
   "name": "Weddinger Wiesel 2",
   "ak": "U14",
   "geschlecht": "w",
-  "nummer": 2
- },
- "320742": {
-  "name": "Weddinger Wiesel",
-  "ak": "U15",
-  "geschlecht": "mix",
-  "nummer": 1
+  "nummer": 2,
+  "slug": "wu14-2",
+  "cpName": "wU14-2"
  },
  "321031": {
   "name": "Weddinger Wiesel 4",
   "ak": "Senioren I",
   "geschlecht": "m",
-  "nummer": 4
+  "nummer": 4,
+  "slug": "herren-4",
+  "cpName": "Herren 4"
  },
  "321038": {
   "name": "Weddinger Wiesel 3",
   "ak": "U16",
   "geschlecht": "mix",
-  "nummer": 3
+  "nummer": 3,
+  "slug": "mu16-3",
+  "cpName": "mU16-3"
  },
  "321062": {
   "name": "Weddinger Wiesel 3",
   "ak": "Senioren I",
   "geschlecht": "w",
-  "nummer": 3
+  "nummer": 3,
+  "slug": "damen-3",
+  "cpName": "Damen 3"
  },
  "321887": {
   "name": "Weddinger Wiesel 1",
   "ak": "U13",
   "geschlecht": "mix",
-  "nummer": 1
- },
- "321928": {
-  "name": "Weddinger Wiesel 4",
-  "ak": "Senioren I",
-  "geschlecht": "w",
-  "nummer": 4
- },
- "322641": {
-  "name": "Weddinger Wiesel 1",
-  "ak": "U15",
-  "geschlecht": "w",
-  "nummer": 1
+  "nummer": 1,
+  "slug": "mu13-1",
+  "cpName": "mU13-1"
  },
  "323046": {
   "name": "Weddinger Wiesel 2",
   "ak": "U13",
   "geschlecht": "mix",
-  "nummer": 2
+  "nummer": 2,
+  "slug": "mu13-2",
+  "cpName": "mU13-2"
  },
  "323436": {
   "name": "Weddinger Wiesel 3",
   "ak": "U10",
   "geschlecht": "mix",
-  "nummer": 3
- },
- "323669": {
-  "name": "Weddinger Wiesel 2",
-  "ak": "U10",
-  "geschlecht": "w",
-  "nummer": 2
+  "nummer": 3,
+  "slug": "wu10",
+  "cpName": "wU10"
  }
 }

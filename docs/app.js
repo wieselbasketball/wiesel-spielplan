@@ -12,7 +12,6 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 let SPIELE = [], TEAMS = [], KG = {}, fb = null;
 const state = { halle: '', team: '', ohneKg: false };
-try { Object.assign(state, JSON.parse(localStorage.getItem('wiesel-filter-' + MODE) || '{}')); } catch {}
 
 // ---------- Daten ----------
 function label(s) {
@@ -67,14 +66,13 @@ function renderFilters() {
   const teamSel = `<select id="f-team"><option value="">Alle Teams</option>${TEAMS.map(t => `<option${t === state.team ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const ohne = MODE === 'admin' && fb ? `<label class="chip"><input type="checkbox" id="f-ohne"${state.ohneKg ? ' checked' : ''}> Nur ohne KG</label>` : '';
   $('#filters').innerHTML = `<div class="halls">${halls}</div>${teamSel}${ohne}`;
-  // Checkboxen verhalten sich wie eine Auswahl: genau eine ist aktiv
-  document.querySelectorAll('[data-halle]').forEach(cb => cb.addEventListener('change', () => { state.halle = cb.dataset.halle; update(); }));
+  // Halle anhaken = nur diese Halle; Haken wieder wegnehmen = zurück zu allen Heimspielen
+  document.querySelectorAll('[data-halle]').forEach(cb => cb.addEventListener('change', () => { state.halle = cb.checked ? cb.dataset.halle : ''; update(); }));
   $('#f-team').addEventListener('change', e => { state.team = e.target.value; update(); });
   $('#f-ohne')?.addEventListener('change', e => { state.ohneKg = e.target.checked; update(); });
 }
 
 function update() {
-  try { localStorage.setItem('wiesel-filter-' + MODE, JSON.stringify(state)); } catch {}
   renderFilters(); renderList();
 }
 

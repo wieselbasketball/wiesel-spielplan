@@ -1,5 +1,5 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=16';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=17';
 
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'view';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -16,7 +16,9 @@ let SPIELE = [], TEAMS = [], KG = {}, fb = null, AKTUELL = [];
 const state = { heim: 'alle', team: '', kg: '', auswaerts: false };
 
 // ---------- Daten ----------
+// Teamname aus dem Control Panel (cpName); nur als Notlösung aus DBB-Daten gebaut
 function label(s) {
+  if (s.cpName) return s.cpName;
   const n = (String(s.team).match(/(\d+)\s*$/) || [, '1'])[1];
   if (/senior/i.test(s.ak || '')) return (s.geschlecht === 'w' ? 'Damen ' : 'Herren ') + n;
   return (s.geschlecht === 'w' ? 'w' : 'm') + (s.ak || '?') + '-' + n;

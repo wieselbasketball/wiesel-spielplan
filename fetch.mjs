@@ -65,10 +65,12 @@ for (const m of club.matches ?? []) {
   byId.set(m.matchId, { m, teamId: unser?.teamPermanentId ?? null });
 }
 
-// 3) Hallen (nur für Spiele ohne Cache-Eintrag)
+// 3) Hallen: kommende Spiele bei jedem Lauf neu abfragen (Hallen werden oft erst später
+//    angesetzt oder geändert), vergangene Spiele nur, wenn noch nichts im Cache steht
 const venues = await readJson(`${OUT}/venues-cache.json`, {});
-for (const id of byId.keys()) {
-  if (venues[id]) continue;
+const gestern = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+for (const [id, { m }] of byId) {
+  if (venues[id] && m.kickoffDate < gestern) continue;
   try {
     const info = await get(`/match/id/${id}/matchInfo`);
     const sf = info?.matchInfo?.spielfeld ?? {};

@@ -79,7 +79,11 @@ main { max-width:900px; margin:0 auto; padding:14px 12px 60px; }
 .login button { width:100%; font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:18px; letter-spacing:1px; text-transform:uppercase; background:var(--red); color:#fff; border:0; border-radius:8px; padding:11px; cursor:pointer; }
 .login .alt-login { display:block; margin-top:16px; text-align:center; font-size:13px; color:var(--muted); }
 .login .alt-login + .alt-login { margin-top:8px; }
-.coach-link { color:#fff; font-weight:600; margin-left:10px; text-decoration:underline; }
+.login-btn { display:inline-block; font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:16px; letter-spacing:1px; text-transform:uppercase;
+  background:var(--red); color:#fff; text-decoration:none; border-radius:6px; padding:5px 12px; }
+.login-btn:hover { background:#a50d26; }
+.stand-txt { display:block; margin-top:3px; }
+@media print { .login-btn { display:none; } }
 .login .err { color:var(--red); font-size:14px; min-height:20px; }
 @media (max-width:520px){ .card{ grid-template-columns:44px 1fr 112px; gap:2px 8px; padding-right:8px; } .card.away{ grid-template-columns:44px 1fr; } .time{font-size:18px;} .kg .val{font-size:20px;} }
 /* Manuell angelegte Spiele */

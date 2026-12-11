@@ -1,5 +1,5 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=19';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=20';
 
 // public = ohne Login, ohne Kampfgericht · view = Coaches (Login, KG lesen) · admin = Sportwart (KG + Import)
 const MODE = ['admin', 'public'].includes(document.body.dataset.mode) ? document.body.dataset.mode : 'view';
@@ -504,7 +504,7 @@ async function initPublic() {
 try {
   const standText = await loadSpiele();
   if (MODE === 'public') {
-    $('#stand').innerHTML = `${esc(standText)}<a class="coach-link" href="coach.html">Coach-Login</a>`;
+    $('#stand').innerHTML = `<a class="login-btn" href="coach.html">Anmelden</a><span class="stand-txt">${esc(standText)}</span>`;
     $('#login').hidden = true; $('#app').hidden = false;
     update();
     if (firebaseConfig) initPublic();

@@ -44,11 +44,12 @@ async function loadSpiele() {
 // ---------- Anzeige ----------
 function kgHtml(s) {
   const v = KG[s.id] || '';
-  if (!fb) return MODE === 'admin' ? `<div class="kg"><b>KG</b><select disabled><option>erst nach Firebase-Einrichtung</option></select></div>` : '';
-  if (MODE === 'view') return `<div class="kg"><b>KG</b><span class="val${v ? '' : ' offen'}">${v ? esc(v) : 'noch offen'}</span></div>`;
-  const opts = ['<option value="">– offen –</option>', ...TEAMS.filter(t => t !== s.label).map(t => `<option${t === v ? ' selected' : ''}>${esc(t)}</option>`)];
+  const cls = `kg${v ? '' : ' offen'}`;
+  if (!fb) return MODE === 'admin' ? `<div class="kg offen"><b>Kampfgericht</b><select disabled><option>folgt</option></select></div>` : '';
+  if (MODE === 'view') return `<div class="${cls}"><b>Kampfgericht</b><span class="val">${v ? esc(v) : 'offen'}</span></div>`;
+  const opts = ['<option value="">offen</option>', ...TEAMS.filter(t => t !== s.label).map(t => `<option${t === v ? ' selected' : ''}>${esc(t)}</option>`)];
   if (v && !TEAMS.includes(v)) opts.push(`<option selected>${esc(v)}</option>`);
-  return `<div class="kg"><b>KG</b><select data-id="${s.id}" class="${v ? 'set' : ''}">${opts.join('')}</select><span class="saved" id="ok-${s.id}"></span></div>`;
+  return `<div class="${cls}" id="kg-${s.id}"><b>Kampfgericht</b><select data-id="${s.id}">${opts.join('')}</select><span class="saved" id="ok-${s.id}"></span></div>`;
 }
 
 function card(s) {
@@ -111,7 +112,7 @@ async function saveKg(sel) {
   try {
     const ref = doc(fb.db, 'einteilung', String(id));
     if (v) await setDoc(ref, { kg: v, geaendert: serverTimestamp() }); else await deleteDoc(ref);
-    sel.classList.toggle('set', !!v);
+    $('#kg-' + id)?.classList.toggle('offen', !v);
     ok.textContent = 'gespeichert';
     setTimeout(() => { if (ok.textContent === 'gespeichert') ok.textContent = ''; }, 2000);
   } catch (e) {

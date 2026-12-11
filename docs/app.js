@@ -1,9 +1,11 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=22';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=23';
 
 // public = ohne Login, ohne Kampfgericht · view = Coaches (Login, KG lesen) · admin = Sportwart (KG + Import)
 const MODE = ['admin', 'public'].includes(document.body.dataset.mode) ? document.body.dataset.mode : 'view';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+// Separate App für Schiri-Quittungen (Repo wieselbasketball/sr-quittung); Direktlink je Spiel: #quittung/<matchId>
+const SR_QUITTUNG_URL = 'https://wieselbasketball.github.io/sr-quittung/';
 const HALLEN = [['alle', 'Alle Heimspiele'], ['Wiesenstraße', 'Nur Wiesenstraße'], ['Putbusser Straße', 'Nur Putbusser']];
 const TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const heute = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD in lokaler Zeit
@@ -77,6 +79,10 @@ function kgHtml(s) {
 const manTag = s => !s.manuell || MODE === 'public' ? '' : ` <span class="tag-man">manuell</span>` +
   (MODE === 'admin' && fb ? ` <button class="del" type="button" data-del="${esc(s.docId)}" title="Manuell angelegtes Spiel löschen">löschen</button>` : '');
 
+// Link in die SR-Quittungs-App: nur Coach/Admin, nur Verbands-Heimspiele (manuelle kennt die App nicht)
+const srLink = s => MODE === 'public' || s.manuell || s.abgesagt || s.verzicht ? ''
+  : ` <a class="sr-link" href="${SR_QUITTUNG_URL}#quittung/${encodeURIComponent(s.id)}" target="_blank" rel="noopener">SR-Quittung ↗</a>`;
+
 function card(s) {
   if (!s.heimspiel) {
     const m = maps(s);
@@ -90,7 +96,7 @@ function card(s) {
   return `<div class="card${s.abgesagt ? ' abgesagt' : ''}">
     <div class="time">${esc(zeit(s))}</div>
     <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}</div>
-    <div class="meta">${esc(s.liga)}${manTag(s)}</div>
+    <div class="meta">${esc(s.liga)}${manTag(s)}${srLink(s)}</div>
     ${kgHtml(s)}
   </div>`;
 }

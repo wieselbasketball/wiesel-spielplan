@@ -3,11 +3,12 @@
 body { margin:0; font-family:Barlow,system-ui,sans-serif; color:var(--black); background:var(--gray); -webkit-text-size-adjust:100%; }
 h1,h2,h3 { font-family:'Barlow Condensed',sans-serif; text-transform:uppercase; letter-spacing:.5px; }
 header { background:var(--black); color:#fff; padding:14px 16px; position:sticky; top:0; z-index:5; }
-.top { display:flex; align-items:baseline; justify-content:space-between; gap:12px; max-width:900px; margin:0 auto; }
-header h1 { margin:0; font-size:22px; font-weight:800; white-space:nowrap; }
+.top { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 12px; max-width:900px; margin:0 auto; }
+header h1 { margin:0; font-size:clamp(17px, 5.6vw, 22px); font-weight:800; white-space:nowrap; }
 header h1 span { color:var(--red); }
 .admin-tag { font-size:13px; background:var(--red); color:#fff; border-radius:4px; padding:1px 6px; margin-left:6px; vertical-align:3px; letter-spacing:1px; }
-.stand { font-size:12px; color:rgba(255,255,255,.5); text-align:right; }
+.stand { font-size:12px; color:rgba(255,255,255,.5); text-align:right; margin-left:auto; }
+@media (max-width:420px){ .stand{ font-size:11px; } .admin-tag{ font-size:11px; padding:1px 4px; margin-left:4px; } .top{ gap:8px; } }
 .stand button { background:none; border:0; color:rgba(255,255,255,.6); font:inherit; text-decoration:underline; cursor:pointer; padding:0; margin-left:6px; }
 main { max-width:900px; margin:0 auto; padding:14px 12px 60px; }
 .filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }

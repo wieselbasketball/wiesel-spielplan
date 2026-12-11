@@ -1,5 +1,5 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=8';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=9';
 
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'view';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -151,7 +151,17 @@ function showLogin(fehler = '') {
     <div class="err">${esc(fehler)}</div><button>Anmelden</button></form>`;
   $('#lf').addEventListener('submit', async e => {
     e.preventDefault();
-    try { await fb.auth.signInWithEmailAndPassword(fb.authObj, MODE === 'admin' ? ADMIN_EMAIL : PORTAL_EMAIL, $('#pw').value); }
+    // Hauptseite: Portal- ODER Admin-Passwort; Admin-Seite: nur Admin-Passwort
+    const pw = $('#pw').value;
+    const emails = MODE === 'admin' ? [ADMIN_EMAIL] : [PORTAL_EMAIL, ADMIN_EMAIL];
+    try {
+      let last;
+      for (const em of emails) {
+        try { await fb.auth.signInWithEmailAndPassword(fb.authObj, em, pw); return; }
+        catch (e) { last = e; if (!/invalid-credential|wrong-password|user-not-found|invalid-login/.test(e?.code || '')) break; }
+      }
+      throw last;
+    }
     catch (err) {
       const c = err?.code || '';
       showLogin(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c) ? 'Passwort falsch.'

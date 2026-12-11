@@ -1,5 +1,5 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=7';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=8';
 
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'view';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -152,7 +152,12 @@ function showLogin(fehler = '') {
   $('#lf').addEventListener('submit', async e => {
     e.preventDefault();
     try { await fb.auth.signInWithEmailAndPassword(fb.authObj, MODE === 'admin' ? ADMIN_EMAIL : PORTAL_EMAIL, $('#pw').value); }
-    catch { showLogin('Passwort falsch.'); }
+    catch (err) {
+      const c = err?.code || '';
+      showLogin(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c) ? 'Passwort falsch.'
+        : /too-many-requests/.test(c) ? 'Zu viele Versuche – bitte kurz warten.'
+        : `Anmeldung fehlgeschlagen (${c || err?.message || 'unbekannt'}).`);
+    }
   });
 }
 

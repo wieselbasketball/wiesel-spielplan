@@ -1,7 +1,8 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=18';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=19';
 
-const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'view';
+// public = ohne Login, ohne Kampfgericht · view = Coaches (Login, KG lesen) · admin = Sportwart (KG + Import)
+const MODE = ['admin', 'public'].includes(document.body.dataset.mode) ? document.body.dataset.mode : 'view';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const HALLEN = [['alle', 'Alle Heimspiele'], ['Wiesenstraße', 'Nur Wiesenstraße'], ['Putbusser Straße', 'Nur Putbusser']];
 const TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -63,6 +64,7 @@ function fromDoc(id, d) {
 
 // ---------- Anzeige ----------
 function kgHtml(s) {
+  if (MODE === 'public') return '';
   const v = KG[s.id] || '';
   const cls = `kg${v ? '' : ' offen'}`;
   if (!fb) return MODE === 'admin' ? `<div class="kg offen"><b>Kampfgericht</b><select disabled><option>folgt</option></select></div>` : '';
@@ -72,7 +74,7 @@ function kgHtml(s) {
   return `<div class="${cls}" id="kg-${s.id}"><b>Kampfgericht</b><select data-id="${s.id}">${opts.join('')}</select><span class="saved" id="ok-${s.id}"></span></div>`;
 }
 
-const manTag = s => !s.manuell ? '' : ` <span class="tag-man">manuell</span>` +
+const manTag = s => !s.manuell || MODE === 'public' ? '' : ` <span class="tag-man">manuell</span>` +
   (MODE === 'admin' && fb ? ` <button class="del" type="button" data-del="${esc(s.docId)}" title="Manuell angelegtes Spiel löschen">löschen</button>` : '');
 
 function card(s) {
@@ -424,8 +426,9 @@ async function saveKg(sel) {
 function showLogin(fehler = '') {
   $('#app').hidden = true; $('#login').hidden = false;
   const unten = MODE === 'admin'
-    ? `<a class="alt-login" href="./">Doch nur Coach? Zurück zur Coach-Anmeldung</a>`
-    : `<a class="alt-login" href="admin.html">Du bist schuld, wenn keiner am Kampfgericht sitzt? → Admin-Login</a>`;
+    ? `<a class="alt-login" href="coach.html">Doch nur Coach? Zurück zur Coach-Anmeldung</a>`
+    : `<a class="alt-login" href="admin.html">Du bist schuld, wenn keiner am Kampfgericht sitzt? → Admin-Login</a>
+       <a class="alt-login" href="./">Ohne Login: öffentlicher Spielplan (ohne Kampfgericht)</a>`;
   $('#login').innerHTML = `<h2>${MODE === 'admin' ? 'Admin-Login' : 'Coach-Anmeldung'}</h2>
     <form id="lf"><input type="password" id="pw" placeholder="Passwort" autocomplete="current-password" autofocus>
     <div class="err">${esc(fehler)}</div><button>Anmelden</button></form>${unten}`;
@@ -485,10 +488,27 @@ async function initFirebase(standText) {
   });
 }
 
+// Öffentliche Seite: manuelle Spiele lesen, falls die Regeln das ohne Login erlauben – sonst still weglassen
+async function initPublic() {
+  try {
+    const [{ initializeApp }, fs] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-firestore.js')]);
+    const db = fs.getFirestore(initializeApp(firebaseConfig));
+    fs.onSnapshot(fs.collection(db, 'spiele'), snap => {
+      MANUELL = []; snap.forEach(d => MANUELL.push(fromDoc(d.id, d.data())));
+      rebuild(); update();
+    }, () => {});
+  } catch { /* ohne Firebase: nur Verbandsspiele */ }
+}
+
 // ---------- Start ----------
 try {
   const standText = await loadSpiele();
-  if (firebaseConfig) {
+  if (MODE === 'public') {
+    $('#stand').innerHTML = `${esc(standText)}<a class="coach-link" href="coach.html">Coach-Login</a>`;
+    $('#login').hidden = true; $('#app').hidden = false;
+    update();
+    if (firebaseConfig) initPublic();
+  } else if (firebaseConfig) {
     await initFirebase(standText);
   } else {
     $('#stand').textContent = standText;

@@ -1,0 +1,171 @@
+// Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js';
+
+const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'view';
+const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const HALLEN = [['', 'Alle Heimspiele'], ['Wiesenstraße', 'Nur Wiesenstraße'], ['Putbusser Straße', 'Nur Putbusser']];
+const TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const heute = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD in lokaler Zeit
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let SPIELE = [], TEAMS = [], KG = {}, fb = null;
+const state = { halle: '', team: '', ohneKg: false };
+try { Object.assign(state, JSON.parse(localStorage.getItem('wiesel-filter-' + MODE) || '{}')); } catch {}
+
+// ---------- Daten ----------
+function label(s) {
+  const n = (String(s.team).match(/(\d+)\s*$/) || [, '1'])[1];
+  if (/senior/i.test(s.ak || '')) return (s.geschlecht === 'w' ? 'Damen ' : 'Herren ') + n;
+  return (s.geschlecht === 'w' ? 'w' : 'm') + (s.ak || '?') + '-' + n;
+}
+const sortKey = l => {
+  const m = l.match(/U(\d+)/);
+  return (l.startsWith('Herren') ? '0' : l.startsWith('Damen') ? '1' : '2' + String(99 - (m ? +m[1] : 0)).padStart(2, '0')) + l;
+};
+const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
+const zeit = s => (!s.zeit || s.zeit === '23:59') ? 'offen' : s.zeit;
+const fmtDay = d => { const dt = new Date(d + 'T12:00:00'); return `${TAGE[dt.getDay()]}, ${dt.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`; };
+const maps = s => s.adresse && !offen(s.halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.halle + ', ' + s.adresse)}` : null;
+
+async function loadSpiele() {
+  const r = await fetch('data/spiele.json?t=' + Date.now());
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const d = await r.json();
+  SPIELE = d.spiele.filter(s => s.heimspiel && s.datum >= heute)
+    .map(s => ({ ...s, label: label(s) }))
+    .sort((a, b) => a.datum.localeCompare(b.datum) || (offen(a.halle) - offen(b.halle)) || String(a.halle).localeCompare(String(b.halle)) || String(a.zeit).localeCompare(String(b.zeit)));
+  TEAMS = [...new Set(d.spiele.map(label))].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+  const st = new Date(d.stand);
+  return `Stand ${st.toLocaleDateString('de-DE')}`;
+}
+
+// ---------- Anzeige ----------
+function kgHtml(s) {
+  const v = KG[s.id] || '';
+  if (!fb) return MODE === 'admin' ? `<div class="kg"><b>KG</b><select disabled><option>erst nach Firebase-Einrichtung</option></select></div>` : '';
+  if (MODE === 'view') return `<div class="kg"><b>KG</b><span class="val${v ? '' : ' offen'}">${v ? esc(v) : 'noch offen'}</span></div>`;
+  const opts = ['<option value="">– offen –</option>', ...TEAMS.filter(t => t !== s.label).map(t => `<option${t === v ? ' selected' : ''}>${esc(t)}</option>`)];
+  if (v && !TEAMS.includes(v)) opts.push(`<option selected>${esc(v)}</option>`);
+  return `<div class="kg"><b>KG</b><select data-id="${s.id}" class="${v ? 'set' : ''}">${opts.join('')}</select><span class="saved" id="ok-${s.id}"></span></div>`;
+}
+
+function card(s) {
+  const kgDienst = state.team && s.label !== state.team && KG[s.id] === state.team;
+  return `<div class="card${s.abgesagt ? ' abgesagt' : ''}">
+    <div class="time">${esc(zeit(s))}</div>
+    <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}${kgDienst ? ' <span class="badge" style="background:#111">KG-Dienst</span>' : ''}</div>
+    <div class="meta">${esc(s.liga)}</div>
+    ${kgHtml(s)}
+  </div>`;
+}
+
+function renderFilters() {
+  const halls = HALLEN.map(([v, t]) => `<label class="chip"><input type="checkbox" data-halle="${esc(v)}"${state.halle === v ? ' checked' : ''}> ${t}</label>`).join('');
+  const teamSel = `<select id="f-team"><option value="">Alle Teams</option>${TEAMS.map(t => `<option${t === state.team ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const ohne = MODE === 'admin' && fb ? `<label class="chip"><input type="checkbox" id="f-ohne"${state.ohneKg ? ' checked' : ''}> Nur ohne KG</label>` : '';
+  $('#filters').innerHTML = `<div class="halls">${halls}</div>${teamSel}${ohne}`;
+  // Checkboxen verhalten sich wie eine Auswahl: genau eine ist aktiv
+  document.querySelectorAll('[data-halle]').forEach(cb => cb.addEventListener('change', () => { state.halle = cb.dataset.halle; update(); }));
+  $('#f-team').addEventListener('change', e => { state.team = e.target.value; update(); });
+  $('#f-ohne')?.addEventListener('change', e => { state.ohneKg = e.target.checked; update(); });
+}
+
+function update() {
+  try { localStorage.setItem('wiesel-filter-' + MODE, JSON.stringify(state)); } catch {}
+  renderFilters(); renderList();
+}
+
+function renderList() {
+  const list = SPIELE.filter(s =>
+    (!state.halle || s.halle === state.halle) &&
+    (!state.team || s.label === state.team || KG[s.id] === state.team) &&
+    (!state.ohneKg || !KG[s.id]));
+  const offenCount = fb ? list.filter(s => !KG[s.id]).length : 0;
+  $('#count').textContent = `${list.length} Heimspiel${list.length === 1 ? '' : 'e'}` + (fb ? ` · ${offenCount} ohne KG` : '');
+  let html = '', lastDay = '', lastHall = null;
+  for (const s of list) {
+    if (s.datum !== lastDay) {
+      html += `<h2 class="day${s.datum === heute ? ' today' : ''}">${fmtDay(s.datum)}${s.datum === heute ? ' · heute' : ''}</h2>`;
+      lastDay = s.datum; lastHall = null;
+    }
+    if (!state.halle && s.halle !== lastHall) {
+      const m = maps(s);
+      html += offen(s.halle) ? `<h3 class="hall">Halle noch offen</h3>`
+        : `<h3 class="hall">${m ? `<a href="${m}" target="_blank" rel="noopener">${esc(s.halle)}</a>` : esc(s.halle)}</h3>`;
+      lastHall = s.halle;
+    }
+    html += card(s);
+  }
+  if (!list.length) html = '<div class="empty">Keine Heimspiele für diese Auswahl.</div>';
+  $('#list').innerHTML = html;
+  if (MODE === 'admin' && fb) document.querySelectorAll('.kg select[data-id]').forEach(sel => sel.addEventListener('change', () => saveKg(sel)));
+}
+
+// ---------- Firebase ----------
+async function saveKg(sel) {
+  const id = sel.dataset.id, v = sel.value, ok = $('#ok-' + id);
+  const { doc, setDoc, deleteDoc, serverTimestamp } = fb.fs;
+  ok.className = 'saved'; ok.textContent = 'speichert …';
+  try {
+    const ref = doc(fb.db, 'einteilung', String(id));
+    if (v) await setDoc(ref, { kg: v, geaendert: serverTimestamp() }); else await deleteDoc(ref);
+    sel.classList.toggle('set', !!v);
+    ok.textContent = 'gespeichert';
+    setTimeout(() => { if (ok.textContent === 'gespeichert') ok.textContent = ''; }, 2000);
+  } catch (e) {
+    ok.className = 'saved err'; ok.textContent = 'Fehler';
+    console.error(e);
+  }
+}
+
+function showLogin(fehler = '') {
+  $('#app').hidden = true; $('#login').hidden = false;
+  $('#login').innerHTML = `<h2>${MODE === 'admin' ? 'Admin-Login' : 'Login'}</h2>
+    <form id="lf"><input type="password" id="pw" placeholder="Passwort" autocomplete="current-password" autofocus>
+    <div class="err">${esc(fehler)}</div><button>Anmelden</button></form>`;
+  $('#lf').addEventListener('submit', async e => {
+    e.preventDefault();
+    try { await fb.auth.signInWithEmailAndPassword(fb.authObj, MODE === 'admin' ? ADMIN_EMAIL : PORTAL_EMAIL, $('#pw').value); }
+    catch { showLogin('Passwort falsch.'); }
+  });
+}
+
+async function initFirebase(standText) {
+  const [{ initializeApp }, auth, fs] = await Promise.all([
+    import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
+  const app = initializeApp(firebaseConfig);
+  fb = { auth, fs, authObj: auth.getAuth(app), db: fs.getFirestore(app), unsub: null };
+  auth.onAuthStateChanged(fb.authObj, user => {
+    fb.unsub?.(); fb.unsub = null;
+    if (!user) return showLogin();
+    if (MODE === 'admin' && user.email !== ADMIN_EMAIL) { auth.signOut(fb.authObj); return showLogin('Kein Admin-Zugang.'); }
+    $('#login').hidden = true; $('#app').hidden = false;
+    $('#stand').innerHTML = `${esc(standText)}<button id="logout">Abmelden</button>`;
+    $('#logout').addEventListener('click', () => auth.signOut(fb.authObj));
+    fb.unsub = fs.onSnapshot(fs.collection(fb.db, 'einteilung'), snap => {
+      KG = {}; snap.forEach(d => { KG[d.id] = d.data().kg; });
+      // Beim Bearbeiten nicht unter den Fingern neu zeichnen
+      if (MODE === 'admin' && document.activeElement?.tagName === 'SELECT') return;
+      update();
+    }, err => { console.error(err); $('#list').innerHTML = `<div class="empty">Einteilung konnte nicht geladen werden (${esc(err.code || err.message)}).</div>`; });
+    update();
+  });
+}
+
+// ---------- Start ----------
+try {
+  const standText = await loadSpiele();
+  if (firebaseConfig) {
+    await initFirebase(standText);
+  } else {
+    $('#stand').textContent = standText;
+    if (MODE === 'admin') $('#note').innerHTML = '<div class="note">Die Kampfgericht-Einteilung wird freigeschaltet, sobald Firebase eingerichtet ist.</div>';
+    $('#login').hidden = true; $('#app').hidden = false;
+    update();
+  }
+} catch (e) {
+  $('#app').hidden = false; $('#login').hidden = true;
+  $('#list').innerHTML = `<div class="empty">Spielplan konnte nicht geladen werden (${esc(e.message)}).</div>`;
+}

@@ -1,5 +1,5 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=21';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=22';
 
 // public = ohne Login, ohne Kampfgericht · view = Coaches (Login, KG lesen) · admin = Sportwart (KG + Import)
 const MODE = ['admin', 'public'].includes(document.body.dataset.mode) ? document.body.dataset.mode : 'view';
@@ -421,7 +421,8 @@ function renderPasswort() {
       <label class="wide">Aktuelles Passwort<input type="password" name="alt" required autocomplete="current-password"></label>
       <label>Neues Passwort<input type="password" name="neu" required minlength="8" autocomplete="new-password"></label>
       <label>Neues Passwort wiederholen<input type="password" name="neu2" required minlength="8" autocomplete="new-password"></label>
-      <div class="imp-actions wide"><button type="submit" class="primary">Passwort ändern</button><span class="imp-msg"></span></div>
+      <div class="imp-actions wide"><button type="submit" class="primary">Passwort ändern</button>
+        <button type="button" class="reset-btn">Altes vergessen? Reset-Link per E-Mail</button><span class="imp-msg"></span></div>
     </form>`;
   const box = document.createElement('details');
   box.id = 'pw-box'; box.className = 'imp';
@@ -446,7 +447,19 @@ function renderPasswort() {
       } catch (err) { console.error(err); fehler(PW_FEHLER(err?.code || '')); }
       finally { btn.disabled = false; }
     });
+    f.querySelector('.reset-btn').addEventListener('click', async () => {
+      const msg = f.querySelector('.imp-msg');
+      if (!confirm(`Link zum Zurücksetzen an ${email} schicken?`)) return;
+      try { await resetMail(email); msg.className = 'imp-msg'; msg.textContent = `E-Mail an ${email} verschickt – Link öffnen und neues Passwort setzen.`; }
+      catch (err) { msg.className = 'imp-msg err'; msg.textContent = PW_FEHLER(err?.code || ''); }
+    });
   }
+}
+
+// E-Mail mit Link zum Zurücksetzen (Firebase verschickt sie an das Postfach des Benutzers)
+const maskeMail = e => e.replace(/^(.)(.*)(@.*)$/, (_, a, b, c) => a + '…' + c);
+async function resetMail(email) {
+  await fb.auth.sendPasswordResetEmail(fb.authObj, email);
 }
 
 // Ändert das Passwort eines Benutzers. Eigener Admin-Benutzer: erneut bestätigen und ändern.
@@ -495,7 +508,16 @@ function showLogin(fehler = '') {
        <a class="alt-login" href="./">Ohne Login: öffentlicher Spielplan (ohne Kampfgericht)</a>`;
   $('#login').innerHTML = `<h2>${MODE === 'admin' ? 'Admin-Login' : 'Coach-Anmeldung'}</h2>
     <form id="lf"><input type="password" id="pw" placeholder="Passwort" autocomplete="current-password" autofocus>
-    <div class="err">${esc(fehler)}</div><button>Anmelden</button></form>${unten}`;
+    <div class="err">${esc(fehler)}</div><button>Anmelden</button></form>
+    ${MODE === 'admin'
+      ? `<button type="button" class="forgot" id="forgot">Passwort vergessen? Link per E-Mail an ${esc(maskeMail(ADMIN_EMAIL))}</button><div class="forgot-msg" id="forgot-msg"></div>`
+      : `<div class="forgot-msg">Passwort vergessen? Der Sportwart schickt dir das aktuelle Passwort.</div>`}
+    ${unten}`;
+  $('#forgot')?.addEventListener('click', async () => {
+    const m = $('#forgot-msg');
+    try { await resetMail(ADMIN_EMAIL); m.className = 'forgot-msg ok'; m.textContent = `E-Mail mit Link zum Zurücksetzen ist unterwegs an ${maskeMail(ADMIN_EMAIL)}. Auch im Spam-Ordner nachsehen.`; }
+    catch (err) { m.className = 'forgot-msg err'; m.textContent = PW_FEHLER(err?.code || ''); }
+  });
   $('#lf').addEventListener('submit', async e => {
     e.preventDefault();
     // Hauptseite: Portal- ODER Admin-Passwort; Admin-Seite: nur Admin-Passwort
@@ -523,6 +545,7 @@ async function initFirebase(standText) {
     import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
   const app = initializeApp(firebaseConfig);
   fb = { auth, fs, initializeApp, authObj: auth.getAuth(app), db: fs.getFirestore(app), unsub: null };
+  fb.authObj.languageCode = 'de'; // Reset-Mails auf Deutsch
   $('#stand').textContent = standText;
   auth.onAuthStateChanged(fb.authObj, user => {
     fb.unsub?.(); fb.unsub = null;

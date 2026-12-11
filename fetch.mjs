@@ -3,9 +3,13 @@
 // Läuft in GitHub Actions (Node 20+, natives fetch). Keine Abhängigkeiten.
 //
 // Ablauf:
-// 1) /club/id/{clubId}/actualmatches  -> aktuelles Fenster (~2 Monate), daraus Team-IDs ermitteln
-// 2) /team/id/{teamId}/matches        -> komplette Saison je Team
+// 1) Team-API der Website (Control Panel) -> aktive Teams mit DBB-Team-ID
+// 2) /team/id/{teamId}/matches        -> komplette Saison je aktivem Team
+//    /club/id/{clubId}/actualmatches  -> aktuelles Fenster, nur als Ersatz bei Fehlern
 // 3) /match/id/{matchId}/matchInfo    -> Halle je Spiel (gecacht)
+//
+// Welche Teams abgerufen werden, steuert allein das Control Panel: nur Teams mit
+// Haken „aktiv“ und eingetragener BBV Team-ID.
 
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
@@ -36,13 +40,40 @@ const isOurs = t => String(t?.clubId ?? '') === CLUB;
 
 await mkdir(OUT, { recursive: true });
 
-// 1) Team-IDs: aus config, aus früheren Läufen und aus dem aktuellen Vereinsfenster
-const known = await readJson(`${OUT}/teams-cache.json`, {});
-for (const id of cfg.extraTeamIds ?? []) known[id] ??= {};
-const club = await get(`/club/id/${CLUB}/actualmatches?justHome=false&rangeDays=365`);
-for (const m of club.matches ?? []) {
-  for (const t of [m.homeTeam, m.guestTeam]) if (isOurs(t)) known[t.teamPermanentId] ??= {};
+// 1) Aktive Teams aus dem Control Panel (Website-API)
+const cache = await readJson(`${OUT}/teams-cache.json`, {});
+const known = {};
+try {
+  const r = await fetch(cfg.teamsApi, { headers: { Accept: 'application/json', 'User-Agent': 'wiesel-spielplan (Weddinger Wiesel e.V.)' } });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const d = await r.json();
+  if (!Array.isArray(d.teams)) throw new Error('Antwort ohne teams');
+  const ohneId = [];
+  for (const t of d.teams) {
+    if (!t.aktiv) continue;
+    const id = String(t.dbb?.teamPermanentId ?? '').trim();
+    if (!/^\d+$/.test(id)) { ohneId.push(t.name); continue; }
+    known[id] = { ...(cache[id] ?? {}), slug: t.slug, cpName: t.name };
+  }
+  console.log(`Control Panel: ${Object.keys(known).length} aktive Teams mit DBB-ID.`);
+  if (ohneId.length) console.log(`Aktiv, aber ohne DBB-ID (werden nicht abgerufen): ${ohneId.join(', ')}`);
+} catch (e) {
+  // Website nicht erreichbar: mit den aktiven Teams des letzten erfolgreichen Laufs weitermachen
+  console.warn(`Team-API nicht erreichbar (${e.message}) – nutze Teams aus dem letzten Lauf.`);
+  for (const [id, t] of Object.entries(cache)) {
+    if (!t.slug) continue; // nur Teams, die schon einmal aus dem CP kamen
+    known[id] = t;
+  }
 }
+if (Object.keys(known).length === 0) {
+  console.error('Keine aktiven Teams gefunden – Abbruch, damit nichts überschrieben wird.');
+  process.exit(1);
+}
+const isActive = t => isOurs(t) && Boolean(known[t.teamPermanentId]);
+const club = await get(`/club/id/${CLUB}/actualmatches?justHome=false&rangeDays=365`).catch(e => {
+  console.warn(`Vereinsfenster: ${e.message}`);
+  return { matches: [] };
+});
 
 // 2) Komplette Saison je Team
 const byId = new Map();
@@ -51,18 +82,18 @@ for (const teamId of Object.keys(known)) {
   try {
     const d = await get(`/team/id/${teamId}/matches`);
     const t = d.team ?? {};
-    known[teamId] = { name: t.teamName, ak: t.teamAkj, geschlecht: t.teamGender, nummer: t.teamNumber };
+    known[teamId] = { ...known[teamId], name: t.teamName, ak: t.teamAkj, geschlecht: t.teamGender, nummer: t.teamNumber };
     for (const m of d.matches ?? []) byId.set(m.matchId, { m, teamId: Number(teamId) });
   } catch (e) {
     fehler.push(`Team ${teamId}: ${e.message}`);
   }
   await sleep(250);
 }
-// Spiele aus dem Vereinsfenster ergänzen, falls ein Team-Abruf fehlschlug
+// Spiele aus dem Vereinsfenster ergänzen, falls ein Team-Abruf fehlschlug (nur aktive Teams)
 for (const m of club.matches ?? []) {
   if (byId.has(m.matchId)) continue;
-  const unser = isOurs(m.homeTeam) ? m.homeTeam : m.guestTeam;
-  byId.set(m.matchId, { m, teamId: unser?.teamPermanentId ?? null });
+  const unser = isActive(m.homeTeam) ? m.homeTeam : isActive(m.guestTeam) ? m.guestTeam : null;
+  if (unser) byId.set(m.matchId, { m, teamId: unser.teamPermanentId });
 }
 
 // 3) Hallen: kommende Spiele bei jedem Lauf neu abfragen (Hallen werden oft erst später
@@ -91,6 +122,8 @@ const spiele = [...byId.entries()].map(([id, { m, teamId }]) => {
     datum: m.kickoffDate,
     zeit: m.kickoffTime,
     teamId,
+    slug: team.slug ?? null,
+    cpName: team.cpName ?? null,
     team: team.name ?? (heimspiel ? m.homeTeam?.teamname : m.guestTeam?.teamname),
     ak: team.ak ?? m.ligaData?.akName ?? null,
     geschlecht: team.geschlecht ?? null,

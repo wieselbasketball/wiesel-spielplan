@@ -1,6 +1,6 @@
 {
   "clubId": 1588,
-  "extraTeamIds": [167907],
+  "teamsApi": "https://weddinger-wiesel.de/wp-json/wiesel/v1/teams?aktiv=1",
   "hallenAlias": {
     "Herbert-Hoover-Oberschule": "Wiesenstraße"
   }

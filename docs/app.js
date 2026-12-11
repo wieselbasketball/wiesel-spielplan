@@ -1,5 +1,5 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=12';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=13';
 
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'view';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -96,24 +96,27 @@ function update() {
 }
 
 function renderList() {
+  // Nichts angehakt = alle Heim- und Auswärtsspiele
+  const nichts = !state.heim && !state.auswaerts;
+  const heimSel = nichts ? 'alle' : state.heim, ausSel = nichts || state.auswaerts;
   // Hallenfilter gilt für Heimspiele; Auswärtsspiele kommen per Haken dazu
   const list = SPIELE.filter(s =>
-    (s.heimspiel ? (state.heim === 'alle' || s.halle === state.heim) : state.auswaerts) &&
+    (s.heimspiel ? (heimSel === 'alle' || s.halle === heimSel) : ausSel) &&
     (!state.team || s.label === state.team || KG[s.id] === state.team) &&
     (!state.ohneKg || (s.heimspiel && !KG[s.id])));
   const heim = list.filter(s => s.heimspiel), aus = list.length - heim.length;
   const offenCount = fb ? heim.filter(s => !KG[s.id]).length : 0;
   $('#count').textContent = [
-    state.heim && `${heim.length} Heimspiel${heim.length === 1 ? '' : 'e'}`,
-    state.auswaerts && `${aus} Auswärtsspiel${aus === 1 ? '' : 'e'}`,
-    fb && state.heim && `${offenCount} ohne KG`].filter(Boolean).join(' · ');
+    heimSel && `${heim.length} Heimspiel${heim.length === 1 ? '' : 'e'}`,
+    ausSel && `${aus} Auswärtsspiel${aus === 1 ? '' : 'e'}`,
+    fb && heimSel && `${offenCount} ohne KG`].filter(Boolean).join(' · ');
   let html = '', lastDay = '', lastHall = null;
   for (const s of list) {
     if (s.datum !== lastDay) {
       html += `<h2 class="day${s.datum === heute ? ' today' : ''}">${fmtDay(s.datum)}${s.datum === heute ? ' · heute' : ''}</h2>`;
       lastDay = s.datum; lastHall = null;
     }
-    if ((state.heim === 'alle' || state.auswaerts) && s.gruppe !== lastHall) {
+    if ((heimSel === 'alle' || ausSel) && s.gruppe !== lastHall) {
       const m = maps(s);
       html += !s.heimspiel ? `<h3 class="hall away">Auswärts</h3>`
         : offen(s.halle) ? `<h3 class="hall">Halle noch offen</h3>`
@@ -122,7 +125,7 @@ function renderList() {
     }
     html += card(s);
   }
-  if (!list.length) html = `<div class="empty">${!state.heim && !state.auswaerts ? 'Bitte Heimspiele oder Auswärtsspiele anhaken.' : 'Keine Spiele für diese Auswahl.'}</div>`;
+  if (!list.length) html = `<div class="empty">Keine Spiele für diese Auswahl.</div>`;
   $('#list').innerHTML = html;
   if (MODE === 'admin' && fb) document.querySelectorAll('.kg select[data-id]').forEach(sel => sel.addEventListener('change', () => saveKg(sel)));
 }

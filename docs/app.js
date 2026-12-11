@@ -1,5 +1,5 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=17';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=18';
 
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'view';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -11,6 +11,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let SPIELE = [], TEAMS = [], KG = {}, fb = null, AKTUELL = [];
+// DBB = Spiele vom Verband (spiele.json), MANUELL = per Admin-Import angelegte Spiele (Firestore „spiele“)
+let DBB = [], MANUELL = [], ALLE = [];
 // heim: 'alle' | Hallenname | '' (keine Heimspiele)
 // kg: '' = alle, '__offen' = ohne Kampfgericht, sonst Teamname (wer KG macht)
 const state = { heim: 'alle', team: '', kg: '', auswaerts: false };
@@ -36,13 +38,27 @@ async function loadSpiele() {
   const r = await fetch('data/spiele.json?t=' + Date.now());
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const d = await r.json();
-  // Gruppe innerhalb eines Tages: Heimspiele je Halle, dann alle Auswärtsspiele zusammen
-  SPIELE = d.spiele.filter(s => s.datum >= heute)
-    .map(s => ({ ...s, label: label(s), gruppe: s.heimspiel ? (offen(s.halle) ? '1' : '0') + s.halle : '2' }))
-    .sort((a, b) => a.datum.localeCompare(b.datum) || a.gruppe.localeCompare(b.gruppe) || String(a.zeit).localeCompare(String(b.zeit)));
-  TEAMS = [...new Set(d.spiele.map(label))].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+  DBB = d.spiele.map(s => ({ ...s, label: label(s) }));
+  rebuild();
   const st = new Date(d.stand);
   return `Stand ${st.toLocaleDateString('de-DE')}`;
+}
+
+// Verbands- und manuelle Spiele zusammenführen
+function rebuild() {
+  ALLE = [...DBB, ...MANUELL];
+  // Gruppe innerhalb eines Tages: Heimspiele je Halle, dann alle Auswärtsspiele zusammen
+  SPIELE = ALLE.filter(s => s.datum >= heute)
+    .map(s => ({ ...s, gruppe: s.heimspiel ? (offen(s.halle) ? '1' : '0') + s.halle : '2' }))
+    .sort((a, b) => a.datum.localeCompare(b.datum) || a.gruppe.localeCompare(b.gruppe) || String(a.zeit).localeCompare(String(b.zeit)));
+  TEAMS = [...new Set(ALLE.map(s => s.label).filter(Boolean))].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+  if (MODE === 'admin') refreshDatalists();
+}
+
+// Firestore-Dokument eines manuellen Spiels -> Spiel-Objekt wie aus spiele.json
+function fromDoc(id, d) {
+  return { id: 'm_' + id, docId: id, manuell: true, datum: d.datum, zeit: d.zeit || '', label: d.team, team: d.team,
+    heim: d.heim, gast: d.gast, heimspiel: !!d.heimspiel, halle: d.halle || '', adresse: d.adresse || '', liga: d.liga || '', abgesagt: false };
 }
 
 // ---------- Anzeige ----------
@@ -56,6 +72,9 @@ function kgHtml(s) {
   return `<div class="${cls}" id="kg-${s.id}"><b>Kampfgericht</b><select data-id="${s.id}">${opts.join('')}</select><span class="saved" id="ok-${s.id}"></span></div>`;
 }
 
+const manTag = s => !s.manuell ? '' : ` <span class="tag-man">manuell</span>` +
+  (MODE === 'admin' && fb ? ` <button class="del" type="button" data-del="${esc(s.docId)}" title="Manuell angelegtes Spiel löschen">löschen</button>` : '');
+
 function card(s) {
   if (!s.heimspiel) {
     const m = maps(s);
@@ -63,13 +82,13 @@ function card(s) {
     return `<div class="card away${s.abgesagt ? ' abgesagt' : ''}">
     <div class="time">${esc(zeit(s))}</div>
     <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}</div>
-    <div class="meta">${esc(s.liga)} · ${halle}</div>
+    <div class="meta">${esc(s.liga)}${s.liga ? ' · ' : ''}${halle}${manTag(s)}</div>
   </div>`;
   }
   return `<div class="card${s.abgesagt ? ' abgesagt' : ''}">
     <div class="time">${esc(zeit(s))}</div>
     <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}</div>
-    <div class="meta">${esc(s.liga)}</div>
+    <div class="meta">${esc(s.liga)}${manTag(s)}</div>
     ${kgHtml(s)}
   </div>`;
 }
@@ -134,7 +153,10 @@ function renderList() {
   }
   if (!list.length) html = `<div class="empty">Keine Spiele für diese Auswahl.</div>`;
   $('#list').innerHTML = html;
-  if (MODE === 'admin' && fb) document.querySelectorAll('.kg select[data-id]').forEach(sel => sel.addEventListener('change', () => saveKg(sel)));
+  if (MODE === 'admin' && fb) {
+    document.querySelectorAll('.kg select[data-id]').forEach(sel => sel.addEventListener('change', () => saveKg(sel)));
+    document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteManual(b.dataset.del)));
+  }
 }
 
 // ---------- Export ----------
@@ -155,6 +177,231 @@ function exportCsv() {
   a.download = `wiesel-spielplan-${heute}.csv`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+// ---------- Import (nur Admin) ----------
+const UNSER = 'Weddinger Wiesel';
+const norm = t => String(t ?? '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]/g, '');
+// Spalten der CSV: Schlüssel -> mögliche Überschriften (normalisiert)
+const SPALTEN = {
+  datum: ['datum', 'date'], zeit: ['uhrzeit', 'zeit', 'anpfiff', 'beginn'], team: ['team', 'mannschaft'],
+  ha: ['heimauswaerts', 'heimaus', 'ort', 'heimodergast', 'ha'], gegner: ['gegner'], heim: ['heim', 'heimteam'], gast: ['gast', 'gastteam'],
+  halle: ['halle', 'spielort'], adresse: ['adresse', 'anschrift'], liga: ['liga', 'anlass', 'wettbewerb'], kg: ['kampfgericht', 'kg'],
+};
+const BEISPIEL = [
+  ['Datum', 'Uhrzeit', 'Team', 'Heim/Auswärts', 'Gegner', 'Halle', 'Adresse', 'Liga', 'Kampfgericht'],
+  ['17.01.2027', '10:00', 'wU10', 'Heim', 'BG Zehlendorf 1', 'Putbusser Straße', 'Putbusser Straße 1, 13355 Berlin', 'Mini wu10 Anfänger Rückrunde', 'mU12'],
+  ['24.01.2027', '12:30', 'Herren 2', 'Auswärts', 'TuS Lichterfelde 3', 'Ostpreußendamm', 'Ostpreußendamm 63, 12207 Berlin', 'Freundschaftsspiel', ''],
+];
+
+function hallenListe() {
+  const m = new Map();
+  for (const s of ALLE) if (s.halle && !offen(s.halle) && !m.has(s.halle)) m.set(s.halle, s.adresse || '');
+  return m;
+}
+function refreshDatalists() {
+  const dt = $('#dl-teams'), dh = $('#dl-hallen'), kg = $('#if-kg');
+  if (dt) dt.innerHTML = TEAMS.map(t => `<option value="${esc(t)}">`).join('');
+  if (dh) dh.innerHTML = [...hallenListe().keys()].sort().map(h => `<option value="${esc(h)}">`).join('');
+  if (kg) { const v = kg.value; kg.innerHTML = '<option value="">offen</option>' + TEAMS.map(t => `<option${t === v ? ' selected' : ''}>${esc(t)}</option>`).join(''); }
+}
+
+function parseDatum(t) {
+  t = String(t ?? '').trim();
+  let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  m = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/);
+  if (!m) return null;
+  const y = m[3].length === 2 ? '20' + m[3] : m[3];
+  const iso = `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return isNaN(new Date(iso + 'T12:00:00')) ? null : iso;
+}
+function parseZeit(t) {
+  t = String(t ?? '').trim().toLowerCase().replace(/\s*uhr$/, '').replace('.', ':');
+  if (!t || t === 'offen' || t === '-') return '';
+  const m = t.match(/^(\d{1,2}):(\d{2})$/);
+  return m && +m[1] < 24 && +m[2] < 60 ? `${m[1].padStart(2, '0')}:${m[2]}` : null;
+}
+function parseHa(t) {
+  const n = norm(t);
+  if (['heim', 'h', 'heimspiel'].includes(n)) return true;
+  if (['auswaerts', 'a', 'aus', 'auswaertsspiel', 'gast'].includes(n)) return false;
+  return null;
+}
+
+// Eine Eingabe (Formular oder CSV-Zeile) prüfen und in ein Spiel-Objekt für Firestore umwandeln
+function pruefe(roh) {
+  const fehler = [];
+  const datum = parseDatum(roh.datum); if (!datum) fehler.push('Datum fehlt/ungültig');
+  const zeitV = parseZeit(roh.zeit); if (zeitV === null) fehler.push('Uhrzeit ungültig (z. B. 14:30)');
+  const team = String(roh.team ?? '').trim(); if (!team) fehler.push('Team fehlt');
+  let heimspiel = roh.ha === undefined || roh.ha === '' ? null : parseHa(roh.ha);
+  let heim = String(roh.heim ?? '').trim(), gast = String(roh.gast ?? '').trim(), gegner = String(roh.gegner ?? '').trim();
+  if (heimspiel === null && (heim || gast)) heimspiel = /wiesel/i.test(heim) ? true : /wiesel/i.test(gast) ? false : null;
+  if (heimspiel === null) fehler.push('Heim/Auswärts fehlt');
+  if (!gegner && heimspiel !== null) gegner = heimspiel ? gast : heim;
+  if (!gegner) fehler.push('Gegner fehlt');
+  if (heimspiel !== null && gegner) {
+    const wir = `${UNSER} ${team}`.trim();
+    if (!heim || !gast) { heim = heimspiel ? wir : gegner; gast = heimspiel ? gegner : wir; }
+  }
+  let kg = String(roh.kg ?? '').trim(); if (norm(kg) === 'offen') kg = '';
+  const halle = String(roh.halle ?? '').trim();
+  const adresse = String(roh.adresse ?? '').trim() || hallenListe().get(halle) || '';
+  const spiel = { datum, zeit: zeitV || '', team, heimspiel: !!heimspiel, heim, gast, halle, adresse, liga: String(roh.liga ?? '').trim() };
+  const warn = [];
+  if (team && !TEAMS.includes(team)) warn.push(`Team „${team}“ ist neu`);
+  if (kg && !heimspiel) { warn.push('Kampfgericht bei Auswärtsspiel ignoriert'); kg = ''; }
+  if (kg && !TEAMS.includes(kg)) warn.push(`KG-Team „${kg}“ ist neu`);
+  // Doppelt = gleiches Team am gleichen Tag zur gleichen Uhrzeit
+  const key = `${datum}|${norm(team)}|${zeitV || ''}`;
+  const doppelt = !fehler.length && ALLE.some(s => `${s.datum}|${norm(s.label)}|${s.zeit === '23:59' ? '' : s.zeit || ''}` === key);
+  return { spiel, kg, fehler, warn, key, doppelt };
+}
+
+async function speichere(eintraege) {
+  const { collection, doc, writeBatch, serverTimestamp } = fb.fs;
+  for (let i = 0; i < eintraege.length; i += 200) {
+    const batch = writeBatch(fb.db);
+    for (const e of eintraege.slice(i, i + 200)) {
+      const ref = doc(collection(fb.db, 'spiele'));
+      batch.set(ref, { ...e.spiel, erstellt: serverTimestamp() });
+      if (e.kg) batch.set(doc(fb.db, 'einteilung', 'm_' + ref.id), { kg: e.kg, geaendert: serverTimestamp() });
+    }
+    await batch.commit();
+  }
+}
+
+async function deleteManual(docId) {
+  const s = MANUELL.find(x => x.docId === docId);
+  if (!s || !confirm(`Spiel löschen?\n\n${fmtDay(s.datum)} ${zeit(s)} · ${s.label}: ${s.heim} – ${s.gast}`)) return;
+  const { doc, deleteDoc } = fb.fs;
+  try { await deleteDoc(doc(fb.db, 'spiele', docId)); await deleteDoc(doc(fb.db, 'einteilung', 'm_' + docId)); }
+  catch (e) { alert('Löschen fehlgeschlagen: ' + (e.code || e.message)); }
+}
+
+function renderImport() {
+  if ($('#imp')) return;
+  const spaltenInfo = [
+    ['Datum', 'ja', '17.01.2027 oder 2027-01-17'], ['Uhrzeit', 'nein', '10:00 (leer = offen)'],
+    ['Team', 'ja', 'Teamname wie im Portal, z. B. wU10'], ['Heim/Auswärts', 'ja*', 'Heim oder Auswärts'],
+    ['Gegner', 'ja*', 'z. B. BG Zehlendorf 1'], ['Halle', 'nein', 'z. B. Putbusser Straße'], ['Adresse', 'nein', 'wird bei bekannten Hallen ergänzt'],
+    ['Liga', 'nein', 'z. B. Freundschaftsspiel'], ['Kampfgericht', 'nein', 'Team, nur bei Heimspielen'],
+  ];
+  $('#note').innerHTML = `<div id="imp-warn"></div>
+  <details id="imp" class="imp"><summary>＋ Spiele hinzufügen / importieren</summary>
+    <div class="imp-tabs"><button type="button" data-tab="form" class="on">Einzeln eintragen</button><button type="button" data-tab="csv">CSV-Datei importieren</button></div>
+    <form id="imp-form" class="imp-form" autocomplete="off">
+      <label>Datum*<input type="date" id="if-datum" required></label>
+      <label>Uhrzeit<input type="time" id="if-zeit"></label>
+      <label>Team*<input id="if-team" list="dl-teams" required placeholder="z. B. wU10"></label>
+      <label>Heim/Auswärts*<select id="if-ha"><option value="Heim">Heim</option><option value="Auswärts">Auswärts</option></select></label>
+      <label class="wide">Gegner*<input id="if-gegner" required placeholder="z. B. BG Zehlendorf 1"></label>
+      <label>Halle<input id="if-halle" list="dl-hallen" placeholder="z. B. Wiesenstraße"></label>
+      <label>Adresse<input id="if-adresse" placeholder="bei bekannten Hallen automatisch"></label>
+      <label>Liga / Anlass<input id="if-liga" placeholder="z. B. Freundschaftsspiel"></label>
+      <label>Kampfgericht<select id="if-kg"></select></label>
+      <div class="imp-actions wide"><button type="submit" class="primary">Spiel speichern</button><span id="if-msg" class="imp-msg"></span></div>
+    </form>
+    <div id="imp-csv" hidden>
+      <p>Eine Zeile pro Spiel, erste Zeile = Spaltenüberschriften. Trennzeichen Semikolon oder Komma. Die Reihenfolge der Spalten ist egal, weitere Spalten werden ignoriert – auch eine Datei aus „Excel“-Export lässt sich wieder einlesen.</p>
+      <table class="imp-fmt"><tr><th>Spalte</th><th>Pflicht</th><th>Beispiel / Hinweis</th></tr>
+        ${spaltenInfo.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')}</table>
+      <p class="small">* Statt „Heim/Auswärts“ und „Gegner“ gehen auch die Spalten „Heim“ und „Gast“ (wie im Export).</p>
+      <div class="imp-actions"><button type="button" id="ic-beispiel">Beispieldatei herunterladen</button>
+        <label class="file-btn">CSV-Datei auswählen<input type="file" id="ic-file" accept=".csv,text/csv,text/plain" hidden></label></div>
+      <div id="ic-preview"></div>
+    </div>
+  </details>
+  <datalist id="dl-teams"></datalist><datalist id="dl-hallen"></datalist>`;
+  refreshDatalists();
+
+  document.querySelectorAll('.imp-tabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.imp-tabs button').forEach(x => x.classList.toggle('on', x === b));
+    $('#imp-form').hidden = b.dataset.tab !== 'form'; $('#imp-csv').hidden = b.dataset.tab !== 'csv';
+  }));
+  $('#if-halle').addEventListener('change', e => { const a = hallenListe().get(e.target.value); if (a && !$('#if-adresse').value) $('#if-adresse').value = a; });
+  $('#if-ha').addEventListener('change', e => { $('#if-kg').disabled = e.target.value !== 'Heim'; });
+
+  $('#imp-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = $('#if-msg');
+    const p = pruefe({ datum: $('#if-datum').value, zeit: $('#if-zeit').value, team: $('#if-team').value, ha: $('#if-ha').value,
+      gegner: $('#if-gegner').value, halle: $('#if-halle').value, adresse: $('#if-adresse').value, liga: $('#if-liga').value,
+      kg: $('#if-ha').value === 'Heim' ? $('#if-kg').value : '' });
+    if (p.fehler.length) { msg.className = 'imp-msg err'; msg.textContent = p.fehler.join(', '); return; }
+    if (p.doppelt && !confirm(`${p.spiel.team} hat am ${fmtDay(p.spiel.datum)} um ${p.spiel.zeit || '(ohne Uhrzeit)'} schon ein Spiel. Trotzdem speichern?`)) return;
+    msg.className = 'imp-msg'; msg.textContent = 'speichert …';
+    try {
+      await speichere([p]);
+      msg.textContent = `Gespeichert: ${fmtDay(p.spiel.datum)} ${p.spiel.team} – ${p.spiel.heimspiel ? 'gegen' : 'bei'} ${p.spiel.heimspiel ? p.spiel.gast : p.spiel.heim}` + (p.warn.length ? ` (${p.warn.join(', ')})` : '');
+      ['#if-zeit', '#if-gegner'].forEach(id => { $(id).value = ''; }); $('#if-kg').value = '';
+    } catch (err) { msg.className = 'imp-msg err'; msg.textContent = 'Fehler: ' + (err.code || err.message); }
+  });
+
+  $('#ic-beispiel').addEventListener('click', () => {
+    const csv = '﻿' + BEISPIEL.map(z => z.join(';')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'wiesel-spiele-import-beispiel.csv'; document.body.appendChild(a); a.click(); a.remove();
+  });
+  $('#ic-file').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    zeigeVorschau(parseCsv(await f.text()), f.name);
+    e.target.value = '';
+  });
+}
+
+// CSV einlesen: BOM entfernen, Trennzeichen erkennen, Anführungszeichen beachten
+function parseCsv(text) {
+  text = text.replace(/^﻿/, '');
+  const ersteZeile = text.split(/\r?\n/)[0] || '';
+  const sep = (ersteZeile.match(/;/g) || []).length >= (ersteZeile.match(/,/g) || []).length ? ';' : ',';
+  const zeilen = []; let zeile = [], feld = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) { if (c === '"') { if (text[i + 1] === '"') { feld += '"'; i++; } else inQ = false; } else feld += c; }
+    else if (c === '"') inQ = true;
+    else if (c === sep) { zeile.push(feld); feld = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; zeile.push(feld); zeilen.push(zeile); zeile = []; feld = ''; }
+    else feld += c;
+  }
+  if (feld || zeile.length) { zeile.push(feld); zeilen.push(zeile); }
+  const daten = zeilen.filter(z => z.some(f => f.trim()));
+  if (!daten.length) return { fehler: 'Die Datei ist leer.' };
+  const kopf = daten[0].map(norm);
+  const idx = {};
+  for (const [k, namen] of Object.entries(SPALTEN)) { const i = kopf.findIndex(h => namen.includes(h)); if (i >= 0) idx[k] = i; }
+  if (idx.datum === undefined || idx.team === undefined) return { fehler: 'Spalten „Datum“ und „Team“ nicht gefunden – bitte die Überschriften wie in der Beispieldatei verwenden.' };
+  const gesehen = new Set();
+  const rows = daten.slice(1).map((z, n) => {
+    const roh = {}; for (const [k, i] of Object.entries(idx)) roh[k] = z[i];
+    const p = pruefe(roh); p.zeile = n + 2;
+    p.inDatei = !p.fehler.length && gesehen.has(p.key); gesehen.add(p.key);
+    return p;
+  });
+  return { rows };
+}
+
+function zeigeVorschau(res, name) {
+  const box = $('#ic-preview');
+  if (res.fehler) { box.innerHTML = `<div class="imp-msg err">${esc(res.fehler)}</div>`; return; }
+  const ok = res.rows.filter(r => !r.fehler.length && !r.doppelt && !r.inDatei);
+  const status = r => r.fehler.length ? `<span class="st err">Fehler: ${esc(r.fehler.join(', '))}</span>`
+    : r.doppelt ? '<span class="st skip">schon vorhanden – wird übersprungen</span>'
+    : r.inDatei ? '<span class="st skip">doppelt in der Datei – übersprungen</span>'
+    : `<span class="st ok">OK${r.warn.length ? ' · ' + esc(r.warn.join(', ')) : ''}</span>`;
+  box.innerHTML = `<p><b>${esc(name)}</b>: ${res.rows.length} Zeilen, davon <b>${ok.length}</b> importierbar.</p>
+    <div class="imp-table-wrap"><table class="imp-prev"><tr><th>Zeile</th><th>Datum</th><th>Zeit</th><th>Team</th><th>Spiel</th><th>Halle</th><th>KG</th><th>Status</th></tr>
+    ${res.rows.map(r => `<tr class="${r.fehler.length ? 'err' : r.doppelt || r.inDatei ? 'skip' : ''}"><td>${r.zeile}</td><td>${r.spiel.datum ? esc(fmtDay(r.spiel.datum)) : ''}</td><td>${esc(r.spiel.zeit || '')}</td><td>${esc(r.spiel.team)}</td><td>${esc(r.spiel.heim)} – ${esc(r.spiel.gast)}</td><td>${esc(r.spiel.halle)}</td><td>${esc(r.kg)}</td><td>${status(r)}</td></tr>`).join('')}
+    </table></div>
+    <div class="imp-actions">${ok.length ? `<button type="button" class="primary" id="ic-go">${ok.length} Spiel${ok.length === 1 ? '' : 'e'} importieren</button>` : ''}<span id="ic-msg" class="imp-msg"></span></div>`;
+  $('#ic-go')?.addEventListener('click', async () => {
+    const btn = $('#ic-go'), msg = $('#ic-msg');
+    btn.disabled = true; msg.className = 'imp-msg'; msg.textContent = 'importiert …';
+    try { await speichere(ok); btn.remove(); msg.textContent = `${ok.length} Spiel${ok.length === 1 ? '' : 'e'} importiert.`; }
+    catch (err) { btn.disabled = false; msg.className = 'imp-msg err'; msg.textContent = 'Fehler: ' + (err.code || err.message); }
+  });
 }
 
 // ---------- Firebase ----------
@@ -217,12 +464,23 @@ async function initFirebase(standText) {
     $('#login').hidden = true; $('#app').hidden = false;
     $('#stand').innerHTML = `${esc(standText)}<button id="logout">Abmelden</button>`;
     $('#logout').addEventListener('click', () => auth.signOut(fb.authObj));
-    fb.unsub = fs.onSnapshot(fs.collection(fb.db, 'einteilung'), snap => {
+    const unsubSpiele = fs.onSnapshot(fs.collection(fb.db, 'spiele'), snap => {
+      MANUELL = []; snap.forEach(d => MANUELL.push(fromDoc(d.id, d.data())));
+      rebuild();
+      if (MODE === 'admin' && document.activeElement?.closest?.('#list') && document.activeElement.tagName === 'SELECT') return;
+      update();
+    }, err => {
+      console.warn('Manuelle Spiele nicht lesbar:', err);
+      if (MODE === 'admin' && $('#imp-warn')) $('#imp-warn').innerHTML = `<div class="note">Manuelle Spiele können nicht geladen werden (${esc(err.code || err.message)}). Bitte die Firestore-Regeln aktualisieren.</div>`;
+    });
+    const unsubKg = fs.onSnapshot(fs.collection(fb.db, 'einteilung'), snap => {
       KG = {}; snap.forEach(d => { KG[d.id] = d.data().kg; });
       // Beim Bearbeiten nicht unter den Fingern neu zeichnen
       if (MODE === 'admin' && document.activeElement?.tagName === 'SELECT') return;
       update();
     }, err => { console.error(err); $('#list').innerHTML = `<div class="empty">Einteilung konnte nicht geladen werden (${esc(err.code || err.message)}).</div>`; });
+    fb.unsub = () => { unsubSpiele(); unsubKg(); };
+    if (MODE === 'admin') renderImport();
     update();
   });
 }

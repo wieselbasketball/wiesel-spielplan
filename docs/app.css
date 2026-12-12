@@ -132,3 +132,7 @@ main { max-width:900px; margin:0 auto; padding:14px 12px 60px; }
 .sr-link { display:inline-block; margin-left:6px; font-size:12px; font-weight:700; color:#e4572e; border:1px solid #e4572e; border-radius:5px; padding:0 6px; text-decoration:none; white-space:nowrap; }
 .sr-link:hover { background:#e4572e; color:#fff; }
 @media print { .sr-link { display:none; } }
+
+/* Trainer des KG-Teams (Ansprechpartner, falls niemand kommt) */
+.kg .coach { display:block; font-size:11px; line-height:1.25; margin-top:3px; color:rgba(255,255,255,.75); overflow-wrap:anywhere; }
+.kg.offen .coach { color:var(--muted); }

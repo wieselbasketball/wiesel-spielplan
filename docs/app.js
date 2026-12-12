@@ -1,11 +1,14 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=24';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=25';
 
 // public = ohne Login, ohne Kampfgericht · view = Coaches (Login, KG lesen) · admin = Sportwart (KG + Import)
 const MODE = ['admin', 'public'].includes(document.body.dataset.mode) ? document.body.dataset.mode : 'view';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 // Separate App für Schiri-Quittungen (Repo wieselbasketball/sr-quittung); Direktlink je Spiel: #quittung/<matchId>
 const SR_QUITTUNG_URL = 'https://wieselbasketball.github.io/sr-quittung/';
+// Team-API der Website (Control Panel): liefert u. a. die Trainer je Team – für „wen anrufen, wenn das KG nicht kommt“
+const TEAMS_API = 'https://weddinger-wiesel.de/wp-json/wiesel/v1/teams?aktiv=1';
+let COACHES = {}; // Teamname (wie im Portal) -> Trainer-Text
 const HALLEN = [['alle', 'Alle Heimspiele'], ['Wiesenstraße', 'Nur Wiesenstraße'], ['Putbusser Straße', 'Nur Putbusser']];
 const TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const heute = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD in lokaler Zeit
@@ -70,10 +73,25 @@ function kgHtml(s) {
   const v = KG[s.id] || '';
   const cls = `kg${v ? '' : ' offen'}`;
   if (!fb) return MODE === 'admin' ? `<div class="kg offen"><b>Kampfgericht</b><select disabled><option>folgt</option></select></div>` : '';
-  if (MODE === 'view') return `<div class="${cls}"><b>Kampfgericht</b><span class="val">${v ? esc(v) : 'offen'}</span></div>`;
+  if (MODE === 'view') return `<div class="${cls}"><b>Kampfgericht</b><span class="val">${v ? esc(v) : 'offen'}</span>${coachHtml(v)}</div>`;
   const opts = ['<option value="">offen</option>', ...TEAMS.map(t => `<option${t === v ? ' selected' : ''}>${esc(t)}</option>`)];
   if (v && !TEAMS.includes(v)) opts.push(`<option selected>${esc(v)}</option>`);
-  return `<div class="${cls}" id="kg-${s.id}"><b>Kampfgericht</b><select data-id="${s.id}">${opts.join('')}</select><span class="saved" id="ok-${s.id}"></span></div>`;
+  return `<div class="${cls}" id="kg-${s.id}"><b>Kampfgericht</b><select data-id="${s.id}">${opts.join('')}</select>${coachHtml(v)}<span class="saved" id="ok-${s.id}"></span></div>`;
+}
+const coachHtml = team => team && COACHES[team] ? `<span class="coach">Coach: ${esc(COACHES[team])}</span>` : '';
+
+// Trainer je Team aus dem Control Panel laden (nur Coach/Admin; Fehler = einfach ohne Namen)
+async function loadCoaches() {
+  try {
+    const d = await fetch(TEAMS_API).then(r => r.ok ? r.json() : Promise.reject(r.status));
+    const map = {};
+    for (const t of d.teams || []) {
+      const tr = Array.isArray(t.trainer) ? t.trainer.map(x => x?.name ?? x).filter(Boolean).join(', ') : String(t.trainer ?? '').trim();
+      if (t.name && tr) map[t.name] = tr;
+    }
+    COACHES = map;
+    if (SPIELE.length) update();
+  } catch (e) { console.warn('Trainer nicht geladen:', e); }
 }
 
 const manTag = s => !s.manuell || MODE === 'public' ? '' : ` <span class="tag-man">manuell</span>` +
@@ -170,13 +188,13 @@ function renderList() {
 // ---------- Export ----------
 // Exportiert genau die gerade gefilterte Liste
 function exportCsv() {
-  const kopf = ['Datum', 'Tag', 'Uhrzeit', 'Team', 'Heim', 'Gast', 'Heim/Auswärts', 'Liga', 'Halle', 'Adresse', 'Kampfgericht', 'Status'];
+  const kopf = ['Datum', 'Tag', 'Uhrzeit', 'Team', 'Heim', 'Gast', 'Heim/Auswärts', 'Liga', 'Halle', 'Adresse', 'Kampfgericht', 'KG-Coach', 'Status'];
   const zelle = v => { const t = String(v ?? ''); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const zeilen = AKTUELL.map(s => {
     const dt = new Date(s.datum + 'T12:00:00');
     return [dt.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }), TAGE[dt.getDay()], zeit(s), s.label, s.heim, s.gast,
       s.heimspiel ? 'Heim' : 'Auswärts', s.liga, offen(s.halle) ? 'offen' : s.halle, offen(s.halle) ? '' : s.adresse,
-      s.heimspiel && fb ? (KG[s.id] || 'offen') : '', s.abgesagt ? 'abgesagt' : ''];
+      s.heimspiel && fb ? (KG[s.id] || 'offen') : '', s.heimspiel && fb ? (COACHES[KG[s.id]] || '') : '', s.abgesagt ? 'abgesagt' : ''];
   });
   // Semikolon + BOM, damit Excel (deutsch) Umlaute und Spalten richtig erkennt
   const csv = '\ufeff' + [kopf, ...zeilen].map(z => z.map(zelle).join(';')).join('\r\n');
@@ -578,6 +596,7 @@ async function initFirebase(standText) {
     }, err => { console.error(err); $('#list').innerHTML = `<div class="empty">Einteilung konnte nicht geladen werden (${esc(err.code || err.message)}).</div>`; });
     fb.unsub = () => { unsubSpiele(); unsubKg(); };
     if (MODE === 'admin') { renderImport(); renderPasswort(); }
+    if (!Object.keys(COACHES).length) loadCoaches();
     update();
   });
 }

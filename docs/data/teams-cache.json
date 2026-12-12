@@ -71,6 +71,14 @@
   "slug": "mu10-f",
   "cpName": "mU10 F"
  },
+ "313390": {
+  "slug": "mu11a",
+  "cpName": "mU11 F",
+  "name": "Weddinger Wiesel 1",
+  "ak": "U11",
+  "geschlecht": "mix",
+  "nummer": 1
+ },
  "313394": {
   "name": "Weddinger Wiesel 2",
   "ak": "Senioren I",
@@ -126,6 +134,14 @@
   "nummer": 1,
   "slug": "wu14-1",
   "cpName": "wU14-1"
+ },
+ "316652": {
+  "slug": "mu12-2",
+  "cpName": "mu12-2",
+  "name": "Weddinger Wiesel 2",
+  "ak": "U12",
+  "geschlecht": "mix",
+  "nummer": 2
  },
  "316665": {
   "name": "Weddinger Wiesel 2",

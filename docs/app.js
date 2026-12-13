@@ -5,7 +5,7 @@ import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?
 const MODE = ['admin', 'public'].includes(document.body.dataset.mode) ? document.body.dataset.mode : 'view';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 // Separate App für Schiri-Quittungen (Repo wieselbasketball/sr-quittung); Direktlink je Spiel: #quittung/<matchId>
-const SR_QUITTUNG_URL = 'https://wieselbasketball.github.io/sr-quittung/';
+const SR_QUITTUNG_URL = 'https://quittung.wieselplus.de/';
 // Team-API der Website (Control Panel): liefert u. a. die Trainer je Team – für „wen anrufen, wenn das KG nicht kommt“
 const TEAMS_API = 'https://weddinger-wiesel.de/wp-json/wiesel/v1/teams?aktiv=1';
 let COACHES = {}; // Teamname (wie im Portal) -> Trainer-Text

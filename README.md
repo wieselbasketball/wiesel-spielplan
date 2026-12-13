@@ -1,7 +1,7 @@
 # Wiesel Spielplan
 
 Holt einmal täglich alle Spiele der Weddinger Wiesel e.V. (Verein 1588) von basketball-bund.net
-und stellt sie als JSON bereit: `https://wieselbasketball.github.io/wiesel-spielplan/data/spiele.json`
+und stellt sie als JSON bereit: `https://spielplan.wieselplus.de/data/spiele.json`
 
 - `fetch.mjs` – Abruf (Node 20, keine Abhängigkeiten)
 - `config.json` – Vereins-ID, Adresse der Team-API, Hallen-Aliasse

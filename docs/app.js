@@ -99,7 +99,7 @@ const manTag = s => !s.manuell || MODE === 'public' ? '' : ` <span class="tag-ma
 
 // Link in die SR-Quittungs-App: nur Coach/Admin, nur Verbands-Heimspiele (manuelle kennt die App nicht)
 const srLink = s => MODE === 'public' || s.manuell || s.abgesagt || s.verzicht ? ''
-  : ` <a class="sr-link" href="${SR_QUITTUNG_URL}#quittung/${encodeURIComponent(s.id)}" target="_blank" rel="noopener">SR-Quittung ↗</a>`;
+  : ` <a class="sr-link" href="${SR_QUITTUNG_URL}#quittung/${encodeURIComponent(s.id)}" target="_blank" rel="noopener" title="SR-Quittung – noch im Aufbau">SR-Quittung 🚧 ↗</a>`;
 
 function card(s) {
   if (!s.heimspiel) {

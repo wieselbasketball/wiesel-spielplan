@@ -183,3 +183,6 @@ table.ans .bar { width:30%; } table.ans .bar span { display:block; height:8px; b
 .nz-btns button { font:inherit; font-size:13px; font-weight:600; background:#fff; border:1px solid var(--black); border-radius:6px; padding:5px 10px; cursor:pointer; }
 .nz-btns .primary { background:var(--red); border-color:var(--red); color:#fff; }
 @media print { .notiz.leer, .nz-edit { display:none; } }
+
+.hallen-tag { display:inline-block; font-weight:700; color:var(--black); margin-right:8px; }
+.hallen-tag a { color:inherit; }

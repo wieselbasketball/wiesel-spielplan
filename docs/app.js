@@ -141,6 +141,9 @@ function notizEvents() {
   });
 }
 
+// Halle am Spiel (Ansicht „Zeitlich“ – dort gibt es keine Hallen-Überschriften)
+const hallenTag = s => { const m = maps(s), h = offen(s.halle) ? 'Halle offen' : s.halle;
+  return `<span class="hallen-tag">${m ? `<a href="${m}" target="_blank" rel="noopener">${esc(h)}</a>` : esc(h)}</span>`; };
 function card(s) {
   if (!s.heimspiel) {
     const m = maps(s);
@@ -155,7 +158,7 @@ function card(s) {
   return `<div class="card${s.abgesagt ? ' abgesagt' : ''}">
     <div class="time">${esc(zeit(s))}</div>
     <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}</div>
-    <div class="meta">${esc(s.liga)}${manTag(s)}${srLink(s)}</div>
+    <div class="meta">${state.ansicht === 'zeitlich' ? hallenTag(s) : ''}${esc(s.liga)}${manTag(s)}${srLink(s)}</div>
     ${kgHtml(s)}
     ${notizHtml(s)}
   </div>`;
@@ -276,17 +279,11 @@ function renderList() {
       if (s.datum !== lastDay) { html += `<h3 class="hall">${fmtDay(s.datum)}${s.datum === heute ? ' · heute' : ''}</h3>`; lastDay = s.datum; }
       html += card(s);
     }
-  } else for (const s of list) {
+  } else for (const s of [...list].sort((a, b) => a.datum.localeCompare(b.datum) || String(a.zeit).localeCompare(String(b.zeit)) || a.gruppe.localeCompare(b.gruppe))) {
+    // Zeitlich: je Tag streng nach Uhrzeit, die Halle steht am Spiel
     if (s.datum !== lastDay) {
       html += `<h2 class="day${s.datum === heute ? ' today' : ''}">${fmtDay(s.datum)}${s.datum === heute ? ' · heute' : ''}</h2>`;
-      lastDay = s.datum; lastHall = null;
-    }
-    if ((heimSel === 'alle' || ausSel) && s.gruppe !== lastHall) {
-      const m = maps(s);
-      html += !s.heimspiel ? `<h3 class="hall away">Auswärts</h3>`
-        : offen(s.halle) ? `<h3 class="hall">Halle noch offen</h3>`
-        : `<h3 class="hall">${m ? `<a href="${m}" target="_blank" rel="noopener">${esc(s.halle)}</a>` : esc(s.halle)}</h3>`;
-      lastHall = s.gruppe;
+      lastDay = s.datum;
     }
     html += card(s);
   }

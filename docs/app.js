@@ -1,5 +1,6 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=25';
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL, ALT_PORTAL_EMAIL, ALT_ADMIN_EMAIL } from './firebase-config.js?v=26';
+const IST_ADMIN = e => e === ADMIN_EMAIL || e === ALT_ADMIN_EMAIL;
 
 // public = ohne Login, ohne Kampfgericht · view = Coaches (Login, KG lesen) · admin = Sportwart (KG + Import)
 const MODE = ['admin', 'public'].includes(document.body.dataset.mode) ? document.body.dataset.mode : 'view';
@@ -535,7 +536,7 @@ function showLogin(fehler = '') {
     <div class="err">${esc(fehler)}</div><button>Anmelden</button></form>
     ${MODE === 'admin'
       ? `<button type="button" class="forgot" id="forgot">Passwort vergessen? Link per E-Mail an ${esc(maskeMail(ADMIN_EMAIL))}</button><div class="forgot-msg" id="forgot-msg"></div>`
-      : `<div class="forgot-msg">Passwort vergessen? Der Sportwart schickt dir das aktuelle Passwort.</div>`}
+      : `<div class="forgot-msg">Passwort vergessen? Das aktuelle Passwort bekommst du von spielbetrieb@weddinger-wiesel.de.</div>`}
     ${unten}`;
   $('#forgot')?.addEventListener('click', async () => {
     const m = $('#forgot-msg');
@@ -546,7 +547,7 @@ function showLogin(fehler = '') {
     e.preventDefault();
     // Hauptseite: Portal- ODER Admin-Passwort; Admin-Seite: nur Admin-Passwort
     const pw = $('#pw').value;
-    const emails = MODE === 'admin' ? [ADMIN_EMAIL] : [PORTAL_EMAIL, ADMIN_EMAIL];
+    const emails = MODE === 'admin' ? [ADMIN_EMAIL, ALT_ADMIN_EMAIL] : [PORTAL_EMAIL, ALT_PORTAL_EMAIL, ADMIN_EMAIL, ALT_ADMIN_EMAIL];
     try {
       let last;
       for (const em of emails) {
@@ -575,7 +576,7 @@ async function initFirebase(standText) {
     fb.unsub?.(); fb.unsub = null;
     if (!user) return showLogin();
     // Coach auf der Admin-Seite: NICHT abmelden (sonst ist auch die Coach-Anmeldung weg), nur Admin-Login anbieten
-    if (MODE === 'admin' && user.email !== ADMIN_EMAIL) return showLogin('Du bist als Coach angemeldet. Für den Admin-Bereich bitte das Admin-Passwort eingeben.');
+    if (MODE === 'admin' && !IST_ADMIN(user.email)) return showLogin('Du bist als Coach angemeldet. Für den Admin-Bereich bitte das Admin-Passwort eingeben.');
     $('#login').hidden = true; $('#app').hidden = false;
     $('#stand').innerHTML = `${esc(standText)}<button id="logout">Abmelden</button>`;
     $('#logout').addEventListener('click', () => auth.signOut(fb.authObj));

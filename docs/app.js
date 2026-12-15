@@ -452,10 +452,10 @@ function renderPasswort() {
   const box = document.createElement('details');
   box.id = 'pw-box'; box.className = 'imp';
   box.innerHTML = `<summary>🔑 Passwörter ändern</summary>
-    ${form('pw-coach', 'Coach-Passwort', `Für die Coach-Anmeldung (Benutzer ${esc(PORTAL_EMAIL)}). Danach müssen sich alle Coaches mit dem neuen Passwort neu anmelden – also das neue Passwort an alle weitergeben.`)}
-    ${form('pw-admin', 'Admin-Passwort', `Dein eigenes Passwort für den Admin-Login (Benutzer ${esc(ADMIN_EMAIL)}).`)}`;
+    ${form('pw-coach', 'Coach-Passwort', `Für die Coach-Anmeldung. Danach müssen sich alle Coaches mit dem neuen Passwort neu anmelden – also das neue Passwort an alle weitergeben.`)}
+    ${form('pw-admin', 'Admin-Passwort', `Dein eigenes Passwort für den Admin-Login.`)}`;
   $('#note').appendChild(box);
-  for (const [id, email] of [['#pw-coach', PORTAL_EMAIL], ['#pw-admin', ADMIN_EMAIL]]) {
+  for (const [id, email, wo] of [['#pw-coach', PORTAL_EMAIL, 'das Coach-Postfach'], ['#pw-admin', ADMIN_EMAIL, 'das Admin-Postfach']]) {
     const f = $(id);
     f.addEventListener('submit', async e => {
       e.preventDefault();
@@ -474,15 +474,14 @@ function renderPasswort() {
     });
     f.querySelector('.reset-btn').addEventListener('click', async () => {
       const msg = f.querySelector('.imp-msg');
-      if (!confirm(`Link zum Zurücksetzen an ${email} schicken?`)) return;
-      try { await resetMail(email); msg.className = 'imp-msg'; msg.textContent = `E-Mail an ${email} verschickt – Link öffnen und neues Passwort setzen.`; }
+      if (!confirm(`Link zum Zurücksetzen an ${wo} schicken?`)) return;
+      try { await resetMail(email); msg.className = 'imp-msg'; msg.textContent = `E-Mail an ${wo} verschickt – Link öffnen und neues Passwort setzen.`; }
       catch (err) { msg.className = 'imp-msg err'; msg.textContent = PW_FEHLER(err?.code || ''); }
     });
   }
 }
 
 // E-Mail mit Link zum Zurücksetzen (Firebase verschickt sie an das Postfach des Benutzers)
-const maskeMail = e => e.replace(/^(.)(.*)(@.*)$/, (_, a, b, c) => a + '…' + c);
 async function resetMail(email) {
   await fb.auth.sendPasswordResetEmail(fb.authObj, email);
 }
@@ -535,12 +534,12 @@ function showLogin(fehler = '') {
     <form id="lf"><input type="password" id="pw" placeholder="Passwort" autocomplete="current-password" autofocus>
     <div class="err">${esc(fehler)}</div><button>Anmelden</button></form>
     ${MODE === 'admin'
-      ? `<button type="button" class="forgot" id="forgot">Passwort vergessen? Link per E-Mail an ${esc(maskeMail(ADMIN_EMAIL))}</button><div class="forgot-msg" id="forgot-msg"></div>`
-      : `<div class="forgot-msg">Passwort vergessen? Das aktuelle Passwort bekommst du von spielbetrieb@weddinger-wiesel.de.</div>`}
+      ? `<button type="button" class="forgot" id="forgot">Passwort vergessen? Link per E-Mail anfordern</button><div class="forgot-msg" id="forgot-msg"></div>`
+      : `<div class="forgot-msg">Passwort vergessen? Das aktuelle Passwort bekommst du vom Spielbetrieb.</div>`}
     ${unten}`;
   $('#forgot')?.addEventListener('click', async () => {
     const m = $('#forgot-msg');
-    try { await resetMail(ADMIN_EMAIL); m.className = 'forgot-msg ok'; m.textContent = `E-Mail mit Link zum Zurücksetzen ist unterwegs an ${maskeMail(ADMIN_EMAIL)}. Auch im Spam-Ordner nachsehen.`; }
+    try { await resetMail(ADMIN_EMAIL); m.className = 'forgot-msg ok'; m.textContent = 'E-Mail mit Link zum Zurücksetzen ist an das Admin-Postfach unterwegs. Auch im Spam-Ordner nachsehen.'; }
     catch (err) { m.className = 'forgot-msg err'; m.textContent = PW_FEHLER(err?.code || ''); }
   });
   $('#lf').addEventListener('submit', async e => {

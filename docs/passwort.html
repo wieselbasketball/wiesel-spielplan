@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Wiesel Spielplan-Portal – Neues Passwort</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=26">
+<style>
+  .login p { font-size:15px; margin:0 0 12px; }
+  .login .ok { color:#15803d; font-size:15px; }
+</style>
+</head>
+<body data-mode="public">
+<header>
+  <div class="top"><h1>Wiesel <span>Spielplan-Portal</span></h1><div class="stand"></div></div>
+</header>
+<main>
+  <div id="box" class="login"><h2>Neues Passwort</h2><p>Link wird geprüft …</p></div>
+</main>
+<script type="module">
+// Eigene Seite für den Link aus der Passwort-Mail (Firebase → Authentication → Templates → „Customize action URL“).
+// Zeigt bewusst KEINE E-Mail-Adresse, nur welcher Zugang (Admin / Coach) betroffen ist.
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=27';
+const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const box = document.getElementById('box');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const zeige = (titel, html) => { box.innerHTML = `<h2>${esc(titel)}</h2>${html}`; };
+const zugang = e => e === ADMIN_EMAIL ? 'Admin-Zugang' : e === PORTAL_EMAIL ? 'Coach-Zugang' : 'Zugang';
+const ziel = e => e === ADMIN_EMAIL ? 'admin.html' : 'coach.html';
+
+const q = new URLSearchParams(location.search);
+const mode = q.get('mode'), code = q.get('oobCode');
+// Code nicht in der Adresszeile/Verlauf stehen lassen
+history.replaceState(null, '', location.pathname);
+
+const FEHLER = c => /expired-action-code/.test(c) ? 'Der Link ist abgelaufen. Bitte einen neuen anfordern.'
+  : /invalid-action-code/.test(c) ? 'Der Link ist ungültig oder wurde schon benutzt. Bitte einen neuen anfordern.'
+  : /weak-password/.test(c) ? 'Das Passwort ist zu schwach.'
+  : /too-many-requests/.test(c) ? 'Zu viele Versuche – bitte ein paar Minuten warten.'
+  : `Fehler (${c || 'unbekannt'}).`;
+
+(async () => {
+  if (mode !== 'resetPassword' || !code) {
+    return zeige('Neues Passwort', '<p>Dieser Link ist unvollständig. Bitte den Link aus der E-Mail vollständig öffnen.</p><a class="alt-login" href="./">Zum Spielplan</a>');
+  }
+  const [{ initializeApp }, a] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js')]);
+  const auth = a.getAuth(initializeApp(firebaseConfig));
+  auth.languageCode = 'de';
+  let email;
+  try { email = await a.verifyPasswordResetCode(auth, code); }
+  catch (e) { return zeige('Link ungültig', `<p class="err">${esc(FEHLER(e?.code || ''))}</p><a class="alt-login" href="admin.html">Zum Admin-Login</a>`); }
+
+  zeige(`Neues Passwort – ${zugang(email)}`, `
+    <p>Neues Passwort für den <b>${esc(zugang(email))}</b> des Spielplan-Portals festlegen.${email === PORTAL_EMAIL ? ' Danach müssen sich alle Coaches mit dem neuen Passwort anmelden.' : ''}</p>
+    <form id="f">
+      <input type="password" id="p1" placeholder="Neues Passwort (mind. 8 Zeichen)" autocomplete="new-password" minlength="8" required autofocus>
+      <input type="password" id="p2" placeholder="Neues Passwort wiederholen" autocomplete="new-password" minlength="8" required>
+      <div class="err" id="err"></div><button>Passwort speichern</button>
+    </form>`);
+  const f = document.getElementById('f'), err = document.getElementById('err');
+  f.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const p1 = f.p1.value, p2 = f.p2.value;
+    if (p1.length < 8) return err.textContent = 'Mindestens 8 Zeichen.';
+    if (p1 !== p2) return err.textContent = 'Die Passwörter stimmen nicht überein.';
+    f.querySelector('button').disabled = true; err.textContent = '';
+    try {
+      await a.confirmPasswordReset(auth, code, p1);
+      zeige('Passwort geändert', `<p class="ok">Das neue Passwort für den ${esc(zugang(email))} ist gespeichert.</p>
+        <a class="login-btn" href="${ziel(email)}">Jetzt anmelden</a>`);
+    } catch (e) { f.querySelector('button').disabled = false; err.textContent = FEHLER(e?.code || ''); }
+  });
+})();
+</script>
+</body>
+</html>

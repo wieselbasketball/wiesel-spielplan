@@ -565,22 +565,22 @@ function renderAnsetzungen() {
   }
   if (!box.open) return;
   const nachId = new Map(ALLE.map(s => [String(s.id), s]));
-  const z = new Map(CP_TEAMS.map(t => [t, { gesamt: 0, kommend: 0, heim: 0 }]));
-  const zeile = t => { if (!z.has(t)) z.set(t, { gesamt: 0, kommend: 0, heim: 0 }); return z.get(t); };
+  const z = new Map(CP_TEAMS.map(t => [t, { gesamt: 0, kommend: 0, heim: 0, heimK: 0 }]));
+  const zeile = t => { if (!z.has(t)) z.set(t, { gesamt: 0, kommend: 0, heim: 0, heimK: 0 }); return z.get(t); };
   for (const [id, t] of Object.entries(KG)) {
     if (!t) continue;
     const r = zeile(t), sp = nachId.get(String(id));
     r.gesamt++; if (sp && sp.datum >= heute) r.kommend++;
   }
-  for (const s of ALLE) if (s.heimspiel && !s.abgesagt && !s.verzicht && s.label) zeile(s.label).heim++;
+  for (const s of ALLE) if (s.heimspiel && !s.abgesagt && !s.verzicht && s.label) { const r = zeile(s.label); r.heim++; if (s.datum >= heute) r.heimK++; }
   const teams = [...z.keys()].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
   const max = Math.max(1, ...teams.map(t => z.get(t).gesamt));
   const summe = teams.reduce((n, t) => n + z.get(t).gesamt, 0);
-  $('#ans-inhalt').innerHTML = `<p class="small">Gezählt werden alle eingetragenen Kampfgerichte der Saison (vergangene und kommende). „Heimspiele“ = eigene Heimspiele des Teams zum Vergleich.</p>
-    <table class="ans"><thead><tr><th>Team</th><th>KG gesamt</th><th>davon kommend</th><th>Heimspiele</th><th></th></tr></thead><tbody>
+  $('#ans-inhalt').innerHTML = `<p class="small">„Saison“ zählt vergangene und kommende Spiele, „kommend“ nur die ab heute (wie in der Liste). Heimspiele = eigene Heimspiele des Teams zum Vergleich.</p>
+    <table class="ans"><thead><tr><th>Team</th><th>KG Saison</th><th>KG kommend</th><th>Heimspiele Saison</th><th>Heimspiele kommend</th><th></th></tr></thead><tbody>
     ${teams.map(t => { const r = z.get(t); return `<tr${CP_TEAMS.includes(t) ? '' : ' class="alt"'}><td>${esc(t)}${CP_TEAMS.includes(t) ? '' : ' <span class="small">(alter Name)</span>'}</td>
-      <td>${r.gesamt}</td><td>${r.kommend}</td><td>${r.heim}</td><td class="bar"><span style="width:${Math.round(r.gesamt / max * 100)}%"></span></td></tr>`; }).join('')}
-    </tbody><tfoot><tr><td>Summe</td><td>${summe}</td><td></td><td></td><td></td></tr></tfoot></table>`;
+      <td>${r.gesamt}</td><td>${r.kommend}</td><td>${r.heim}</td><td>${r.heimK}</td><td class="bar"><span style="width:${Math.round(r.gesamt / max * 100)}%"></span></td></tr>`; }).join('')}
+    </tbody><tfoot><tr><td>Summe</td><td>${summe}</td><td></td><td></td><td></td><td></td></tr></tfoot></table>`;
 }
 
 // ---------- Kampfgericht: Teams machen ihr eigenes KG ----------

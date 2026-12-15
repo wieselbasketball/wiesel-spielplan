@@ -167,7 +167,7 @@ main { max-width:900px; margin:0 auto; padding:14px 12px 60px; }
 #ans-inhalt .small { font-size:12px; color:var(--muted); margin:0 0 8px; }
 table.ans { width:100%; border-collapse:collapse; font-size:14px; }
 table.ans th, table.ans td { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); }
-table.ans th:nth-child(n+2):nth-child(-n+4), table.ans td:nth-child(n+2):nth-child(-n+4) { text-align:right; width:70px; }
+table.ans th:nth-child(n+2):nth-child(-n+5), table.ans td:nth-child(n+2):nth-child(-n+5) { text-align:right; width:80px; }
 table.ans tfoot td { font-weight:700; border-bottom:0; }
 table.ans tr.alt td { color:var(--muted); }
 table.ans .bar { width:30%; } table.ans .bar span { display:block; height:8px; background:var(--red); border-radius:4px; }

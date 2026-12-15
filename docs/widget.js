@@ -7,6 +7,9 @@
  *   <div data-wiesel-spielplan="damen-1"></div>   → Spiele eines Teams (Slug aus dem Control Panel)
  *   <div data-wiesel-spielplan="heim"></div>      → Heimspiele des nächsten Spielwochenendes, nach Hallen
  *
+ * Teamseiten mit den alten DBB-Platzhaltern (.ww-bbv-widget) werden automatisch übernommen;
+ * dafür das Skript im <head> laden (vor dem DBB-Lader).
+ *
  * Optional: data-anzahl="5" (Team: so viele kommende Spiele zeigen, Rest aufklappbar)
  * Daten: data/spiele.json (täglicher Abruf) + selbst eingetragene Spiele aus dem Portal. Kein Kampfgericht, keine Namen.
  */
@@ -37,6 +40,7 @@
     '.wsp-more{display:inline-block;margin:6px 0 0;font:inherit;font-size:14px;font-weight:600;background:none;border:0;color:#C8102E;cursor:pointer;padding:4px 0;text-decoration:underline}' +
     '.wsp-foot{margin-top:8px;font-size:13px}.wsp-foot a{color:#C8102E;font-weight:600}' +
     '.wsp-empty{color:#666;font-size:14px;padding:6px 0}' +
+    'details.wsp-tab{margin-top:10px}details.wsp-tab>summary{cursor:pointer;font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.5px;font-size:16px;color:#C8102E;padding:6px 0}' +
     '@media(max-width:520px){.wsp-row{grid-template-columns:78px 1fr auto;padding:8px 10px}}';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -130,10 +134,28 @@
     el.innerHTML = html;
   }
 
+  // Teamseiten der Website: bisherige DBB-Platzhalter übernehmen.
+  // Spielplan (.ww-bbv-widget[data-bbv-type="mannschaft"], id="bbv-sp-<slug>") → dieses Widget;
+  // Tabelle (data-bbv-type="liga") bleibt als DBB-Widget, aber eingeklappt.
+  function bbvUebernehmen() {
+    document.querySelectorAll('.ww-bbv-widget[data-bbv-type="mannschaft"]:not([data-wiesel-spielplan])').forEach(function (el) {
+      el.setAttribute('data-bbv-init', '1'); // DBB-Lader überspringt das Element
+      el.setAttribute('data-wiesel-spielplan', el.id.replace(/^bbv-sp-/, ''));
+      if (!el.getAttribute('data-anzahl')) el.setAttribute('data-anzahl', '5');
+    });
+    document.querySelectorAll('.ww-bbv-widget[data-bbv-type="liga"]').forEach(function (el) {
+      if (el.closest('details.wsp-tab')) return;
+      var d = document.createElement('details'); d.className = 'wsp-tab';
+      d.innerHTML = '<summary>Tabelle anzeigen</summary>';
+      el.parentNode.insertBefore(d, el); d.appendChild(el);
+    });
+  }
+
   function start() {
+    bbvUebernehmen();
     var els = document.querySelectorAll('[data-wiesel-spielplan]');
-    if (!els.length) return;
     if (!document.getElementById('wsp-css')) { var st = document.createElement('style'); st.id = 'wsp-css'; st.textContent = CSS; document.head.appendChild(st); }
+    if (!els.length) return;
     lade().then(function (spiele) {
       els.forEach(function (el) {
         var art = (el.getAttribute('data-wiesel-spielplan') || '').trim();

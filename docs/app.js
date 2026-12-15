@@ -537,6 +537,7 @@ function showLogin(fehler = '') {
     ${unten}`;
   $('#forgot')?.addEventListener('click', async () => {
     const m = $('#forgot-msg');
+    if (!confirm('Link zum Zurücksetzen des Passworts per E-Mail schicken?')) return;
     try { await resetMail(MODE === 'admin' ? ADMIN_EMAIL : PORTAL_EMAIL); m.className = 'forgot-msg ok';
       m.textContent = 'Link zum Zurücksetzen ist per E-Mail unterwegs.'; }
     catch (err) { m.className = 'forgot-msg err'; m.textContent = PW_FEHLER(err?.code || ''); }

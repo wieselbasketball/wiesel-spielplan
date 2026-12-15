@@ -15,7 +15,5 @@ export const firebaseConfig = {
 // An diese Adressen gehen auch die Mails zum Zurücksetzen des Passworts.
 export const PORTAL_EMAIL = 'basketball@weddinger-wiesel.de';
 export const ADMIN_EMAIL = 'spielbetrieb@weddinger-wiesel.de';
-// Übergang: alte Benutzer funktionieren weiter, bis sie in Firebase gelöscht sind.
-// (spielplan@ nutzt außerdem WieselPlus zum Lesen der Kampfgericht-Dienste.)
-export const ALT_PORTAL_EMAIL = 'spielplan@weddinger-wiesel.de';
-export const ALT_ADMIN_EMAIL = 'sportwart@weddinger-wiesel.de';
+// Außerdem gibt es spielplan@weddinger-wiesel.de: reines Lese-Konto für WieselPlus
+// (Kampfgericht-Dienste, Secret KG_PASSWORT im Repo wieselplus) – nicht für die Portal-Anmeldung.

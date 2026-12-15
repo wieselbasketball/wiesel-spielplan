@@ -1,6 +1,6 @@
 // Wiesel Spielplan – gemeinsame Logik für Hauptseite (data-mode="view") und Admin (data-mode="admin")
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL, ALT_PORTAL_EMAIL, ALT_ADMIN_EMAIL } from './firebase-config.js?v=26';
-const IST_ADMIN = e => e === ADMIN_EMAIL || e === ALT_ADMIN_EMAIL;
+import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=27';
+const IST_ADMIN = e => e === ADMIN_EMAIL;
 
 // public = ohne Login, ohne Kampfgericht · view = Coaches (Login, KG lesen) · admin = Sportwart (KG + Import)
 const MODE = ['admin', 'public'].includes(document.body.dataset.mode) ? document.body.dataset.mode : 'view';
@@ -547,7 +547,7 @@ function showLogin(fehler = '') {
     e.preventDefault();
     // Hauptseite: Portal- ODER Admin-Passwort; Admin-Seite: nur Admin-Passwort
     const pw = $('#pw').value;
-    const emails = MODE === 'admin' ? [ADMIN_EMAIL, ALT_ADMIN_EMAIL] : [PORTAL_EMAIL, ALT_PORTAL_EMAIL, ADMIN_EMAIL, ALT_ADMIN_EMAIL];
+    const emails = MODE === 'admin' ? [ADMIN_EMAIL] : [PORTAL_EMAIL, ADMIN_EMAIL];
     try {
       let last;
       for (const em of emails) {

@@ -267,17 +267,27 @@ function renderList() {
   $('#ex-print')?.addEventListener('click', () => window.print());
   let html = '', lastDay = '', lastHall = null;
   if (state.ansicht === 'hallen') {
-    // Nach Hallen: je Halle alle Spiele zeitlich, dann „Halle noch offen“, dann Auswärts
-    const hallen = [...list].sort((a, b) => a.gruppe.localeCompare(b.gruppe) || a.datum.localeCompare(b.datum) || String(a.zeit).localeCompare(String(b.zeit)));
-    for (const s of hallen) {
-      if (s.gruppe !== lastHall) {
-        const m = maps(s);
-        html += `<h2 class="day hall-head">${!s.heimspiel ? 'Auswärts' : offen(s.halle) ? 'Halle noch offen'
-          : (m ? `<a href="${m}" target="_blank" rel="noopener">${esc(s.halle)}</a>` : esc(s.halle))}</h2>`;
-        lastHall = s.gruppe; lastDay = '';
+    // Nach Hallen: je Wochenende (Woche Mo–So) erst die Halle, darin Tag und Uhrzeit; danach „Halle noch offen“ und Auswärts
+    const woche = d => { const dt = new Date(d + 'T12:00:00'); dt.setDate(dt.getDate() - ((dt.getDay() + 6) % 7)); return dt.toLocaleDateString('sv-SE'); };
+    const kurz = d => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+    const wochen = new Map();
+    for (const s of list) { const w = woche(s.datum); if (!wochen.has(w)) wochen.set(w, []); wochen.get(w).push(s); }
+    for (const [, spiele] of [...wochen].sort((a, b) => a[0].localeCompare(b[0]))) {
+      spiele.sort((a, b) => a.gruppe.localeCompare(b.gruppe) || a.datum.localeCompare(b.datum) || String(a.zeit).localeCompare(String(b.zeit)));
+      const tage = [...new Set(spiele.map(s => s.datum))].sort();
+      const titel = tage.length === 1 ? fmtDay(tage[0]) : `${kurz(tage[0])} – ${kurz(tage[tage.length - 1])}`;
+      html += `<h2 class="day${tage.includes(heute) ? ' today' : ''}">${titel}</h2>`;
+      lastHall = null;
+      for (const s of spiele) {
+        if (s.gruppe !== lastHall) {
+          const m = maps(s);
+          html += !s.heimspiel ? `<h3 class="hall away">Auswärts</h3>` : offen(s.halle) ? `<h3 class="hall">Halle noch offen</h3>`
+            : `<h3 class="hall">${m ? `<a href="${m}" target="_blank" rel="noopener">${esc(s.halle)}</a>` : esc(s.halle)}</h3>`;
+          lastHall = s.gruppe; lastDay = '';
+        }
+        if (tage.length > 1 && s.datum !== lastDay) { html += `<div class="tag-sub">${fmtDay(s.datum)}${s.datum === heute ? ' · heute' : ''}</div>`; lastDay = s.datum; }
+        html += card(s);
       }
-      if (s.datum !== lastDay) { html += `<h3 class="hall">${fmtDay(s.datum)}${s.datum === heute ? ' · heute' : ''}</h3>`; lastDay = s.datum; }
-      html += card(s);
     }
   } else for (const s of [...list].sort((a, b) => a.datum.localeCompare(b.datum) || String(a.zeit).localeCompare(String(b.zeit)) || a.gruppe.localeCompare(b.gruppe))) {
     // Zeitlich: je Tag streng nach Uhrzeit, die Halle steht am Spiel

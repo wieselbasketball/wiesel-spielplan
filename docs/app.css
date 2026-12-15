@@ -186,3 +186,4 @@ table.ans .bar { width:30%; } table.ans .bar span { display:block; height:8px; b
 
 .hallen-tag { display:inline-block; font-weight:700; color:var(--black); margin-right:8px; }
 .hallen-tag a { color:inherit; }
+.tag-sub { font-size:13px; font-weight:600; color:var(--muted); margin:6px 0 4px 2px; }

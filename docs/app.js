@@ -165,7 +165,7 @@ function card(s) {
 }
 
 function renderFilters() {
-  const halls = HALLEN.map(([v, t]) => `<label class="chip"><input type="checkbox" data-halle="${esc(v)}"${state.heim === v ? ' checked' : ''}> ${t}</label>`).join('');
+  const halls = HALLEN.map(([v, t]) => `<label class="chip${v === 'alle' ? ' chip-alle' : ''}"><input type="checkbox" data-halle="${esc(v)}"${state.heim === v ? ' checked' : ''}> ${t}</label>`).join('');
   const teamSel = `<select id="f-team"><option value="">Spiele: alle Teams</option>${TEAMS.map(t => `<option${t === state.team ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const kgSel = fb ? `<select id="f-kg"><option value="">Kampfgericht: alle</option><option value="__offen"${state.kg === '__offen' ? ' selected' : ''}>Kampfgericht: noch offen</option>${TEAMS.map(t => `<option value="${esc(t)}"${t === state.kg ? ' selected' : ''}>Kampfgericht: ${esc(t)}</option>`).join('')}</select>` : '';
   const aus = `<label class="chip away-chip"><input type="checkbox" id="f-aus"${state.auswaerts ? ' checked' : ''}> Auswärtsspiele</label>`;

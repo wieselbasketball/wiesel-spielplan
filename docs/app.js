@@ -533,15 +533,28 @@ function showLogin(fehler = '') {
   $('#login').innerHTML = `<h2>${MODE === 'admin' ? 'Admin-Login' : 'Coach-Anmeldung'}</h2>
     <form id="lf"><input type="password" id="pw" placeholder="Passwort" autocomplete="current-password" autofocus>
     <div class="err">${esc(fehler)}</div><button>Anmelden</button></form>
-    <button type="button" class="forgot" id="forgot">Passwort vergessen?</button><div class="forgot-msg" id="forgot-msg"></div>
+    <div id="forgot-box"></div><div class="forgot-msg" id="forgot-msg"></div>
     ${unten}`;
-  $('#forgot')?.addEventListener('click', async () => {
+  // „Passwort vergessen?“ wie in der SR-Quittungs-App: erst nachfragen, dann Link schicken
+  const forgotBox = (frage = false) => {
+    const box = $('#forgot-box');
+    box.innerHTML = frage
+      ? `<div class="confirm-reset" role="group" aria-label="Passwort zurücksetzen">
+           <p>${MODE === 'admin' ? 'Admin' : 'Coach'}-Passwort zurücksetzen? Der Link dafür kommt per E-Mail.</p>
+           <button type="button" id="reset-ja">Ja, Link schicken</button>
+           <button type="button" class="ghost" id="reset-nein">Abbrechen</button></div>`
+      : `<button type="button" class="forgot" id="forgot">Passwort vergessen?</button>`;
     const m = $('#forgot-msg');
-    if (!confirm('Link zum Zurücksetzen des Passworts per E-Mail schicken?')) return;
-    try { await resetMail(MODE === 'admin' ? ADMIN_EMAIL : PORTAL_EMAIL); m.className = 'forgot-msg ok';
-      m.textContent = 'Link zum Zurücksetzen ist per E-Mail unterwegs.'; }
-    catch (err) { m.className = 'forgot-msg err'; m.textContent = PW_FEHLER(err?.code || ''); }
-  });
+    $('#forgot')?.addEventListener('click', () => { m.textContent = ''; forgotBox(true); });
+    $('#reset-nein')?.addEventListener('click', () => forgotBox(false));
+    $('#reset-ja')?.addEventListener('click', async () => {
+      forgotBox(false); m.className = 'forgot-msg'; m.textContent = '';
+      try { await resetMail(MODE === 'admin' ? ADMIN_EMAIL : PORTAL_EMAIL); m.className = 'forgot-msg ok';
+        m.textContent = 'Link zum Zurücksetzen ist per E-Mail unterwegs.'; }
+      catch (err) { m.className = 'forgot-msg err'; m.textContent = PW_FEHLER(err?.code || ''); }
+    });
+  };
+  forgotBox(false);
   $('#lf').addEventListener('submit', async e => {
     e.preventDefault();
     // Hauptseite: Portal- ODER Admin-Passwort; Admin-Seite: nur Admin-Passwort

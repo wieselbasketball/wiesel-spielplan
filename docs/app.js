@@ -533,14 +533,12 @@ function showLogin(fehler = '') {
   $('#login').innerHTML = `<h2>${MODE === 'admin' ? 'Admin-Login' : 'Coach-Anmeldung'}</h2>
     <form id="lf"><input type="password" id="pw" placeholder="Passwort" autocomplete="current-password" autofocus>
     <div class="err">${esc(fehler)}</div><button>Anmelden</button></form>
-    <button type="button" class="forgot" id="forgot">Passwort vergessen? Link per E-Mail anfordern</button><div class="forgot-msg" id="forgot-msg"></div>
+    <button type="button" class="forgot" id="forgot">Passwort vergessen?</button><div class="forgot-msg" id="forgot-msg"></div>
     ${unten}`;
   $('#forgot')?.addEventListener('click', async () => {
     const m = $('#forgot-msg');
-    const admin = MODE === 'admin';
-    try { await resetMail(admin ? ADMIN_EMAIL : PORTAL_EMAIL); m.className = 'forgot-msg ok';
-      m.textContent = admin ? 'E-Mail mit Link zum Zurücksetzen ist an das Admin-Postfach unterwegs. Auch im Spam-Ordner nachsehen.'
-        : 'E-Mail mit Link zum Zurücksetzen ist an das Vereinspostfach unterwegs. Das neue Passwort bekommst du dann vom Spielbetrieb.'; }
+    try { await resetMail(MODE === 'admin' ? ADMIN_EMAIL : PORTAL_EMAIL); m.className = 'forgot-msg ok';
+      m.textContent = 'Link zum Zurücksetzen ist per E-Mail unterwegs.'; }
     catch (err) { m.className = 'forgot-msg err'; m.textContent = PW_FEHLER(err?.code || ''); }
   });
   $('#lf').addEventListener('submit', async e => {

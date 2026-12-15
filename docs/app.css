@@ -13,11 +13,13 @@ header h1 span { color:var(--red); }
 main { max-width:900px; margin:0 auto; padding:14px 12px 60px; }
 .filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
 .filters select { font:inherit; font-size:15px; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; flex:1 1 180px; min-width:0; }
-/* Haken-Raster: „Alle Heimspiele“ volle Breite, darunter die zwei Hallen gleich breit, darunter Auswärtsspiele */
+/* Haken-Raster 2×2, gleich breit: links Alle Heimspiele / Auswärtsspiele, rechts Nur Wiesenstraße / Nur Putbusser */
 .halls { display:grid; grid-template-columns:1fr 1fr; gap:8px; flex-basis:100%; }
 .halls .chip { min-width:0; }
-.halls .chip-alle, .halls .away-chip { grid-column:1 / -1; }
-.halls .away-chip { margin-top:4px; }
+.halls .chip-alle { grid-column:1; grid-row:1; }
+.halls .away-chip { grid-column:1; grid-row:2; }
+.halls .chip:nth-child(2) { grid-column:2; grid-row:1; }
+.halls .chip:nth-child(3) { grid-column:2; grid-row:2; }
 .chip { display:inline-flex; align-items:center; gap:7px; background:#fff; border:1px solid var(--line); border-radius:8px; padding:9px 12px; font-size:15px; cursor:pointer; user-select:none; }
 .chip input { accent-color:var(--red); width:16px; height:16px; margin:0; }
 .chip:has(input:checked) { border-color:var(--red); font-weight:600; }

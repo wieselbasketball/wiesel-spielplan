@@ -19,7 +19,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 let SPIELE = [], TEAMS = [], KG = {}, fb = null, AKTUELL = [];
 // DBB = Spiele vom Verband (spiele.json), MANUELL = per Admin-Import angelegte Spiele (Firestore „spiele“)
-let DBB = [], MANUELL = [], ALLE = [];
+let DBB = [], MANUELL = [], ALLE = [], CP_TEAMS = [];
 // heim: 'alle' | Hallenname | '' (keine Heimspiele)
 // kg: '' = alle, '__offen' = ohne Kampfgericht, sonst Teamname (wer KG macht)
 const state = { heim: 'alle', team: '', kg: '', auswaerts: false };
@@ -32,9 +32,10 @@ function label(s) {
   if (/senior/i.test(s.ak || '')) return (s.geschlecht === 'w' ? 'Damen ' : 'Herren ') + n;
   return (s.geschlecht === 'w' ? 'w' : 'm') + (s.ak || '?') + '-' + n;
 }
+// Reihenfolge: Herren, Damen, dann Jugend von alt nach jung – unabhängig von Groß-/Kleinschreibung (z. B. „mu12-2“ aus dem CP)
 const sortKey = l => {
-  const m = l.match(/U(\d+)/);
-  return (l.startsWith('Herren') ? '0' : l.startsWith('Damen') ? '1' : '2' + String(99 - (m ? +m[1] : 0)).padStart(2, '0')) + l;
+  const k = String(l).toLowerCase(), m = k.match(/u\s*(\d+)/);
+  return (k.startsWith('herren') ? '0' : k.startsWith('damen') ? '1' : '2' + String(99 - (m ? +m[1] : 0)).padStart(2, '0')) + k;
 };
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const zeit = s => (!s.zeit || s.zeit === '23:59') ? 'offen' : s.zeit;
@@ -59,6 +60,8 @@ function rebuild() {
     .map(s => ({ ...s, gruppe: s.heimspiel ? (offen(s.halle) ? '1' : '0') + s.halle : '2' }))
     .sort((a, b) => a.datum.localeCompare(b.datum) || a.gruppe.localeCompare(b.gruppe) || String(a.zeit).localeCompare(String(b.zeit)));
   TEAMS = [...new Set(ALLE.map(s => s.label).filter(Boolean))].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+  // Aktuelle Teamnamen laut Control Panel (aus dem Verbandsabruf)
+  CP_TEAMS = [...new Set(DBB.map(s => s.label).filter(Boolean))].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
   if (MODE === 'admin') refreshDatalists();
 }
 
@@ -76,7 +79,11 @@ function kgHtml(s) {
   if (!fb) return MODE === 'admin' ? `<div class="kg offen"><b>Kampfgericht</b><select disabled><option>folgt</option></select></div>` : '';
   if (MODE === 'view') return `<div class="${cls}"><b>Kampfgericht</b><span class="val">${v ? esc(v) : 'offen'}</span>${coachHtml(v)}</div>`;
   const opts = ['<option value="">offen</option>', ...TEAMS.map(t => `<option${t === v ? ' selected' : ''}>${esc(t)}</option>`)];
-  if (v && !TEAMS.includes(v)) opts.push(`<option selected>${esc(v)}</option>`);
+  // Gespeicherter Name, den es im Control Panel nicht (mehr) gibt: kenntlich machen statt still ans Ende zu hängen
+  const alt = v && CP_TEAMS.length && !CP_TEAMS.includes(v);
+  const altOpt = `<option selected value="${esc(v)}">${esc(v)}${alt ? ' (alter Name)' : ''}</option>`;
+  if (v && !TEAMS.includes(v)) opts.splice(1, 0, altOpt);
+  else if (alt) opts[opts.findIndex(o => o.includes(' selected>'))] = altOpt;
   return `<div class="${cls}" id="kg-${s.id}"><b>Kampfgericht</b><select data-id="${s.id}">${opts.join('')}</select>${coachHtml(v)}<span class="saved" id="ok-${s.id}"></span></div>`;
 }
 const coachHtml = team => team && COACHES[team] ? `<span class="coach">Coach: ${esc(COACHES[team])}</span>` : '';
@@ -141,6 +148,57 @@ function renderFilters() {
 
 function update() {
   renderFilters(); renderList();
+  if (MODE === 'admin' && fb) renderAltNamen();
+}
+
+// ---------- Alte Teamnamen (z. B. nach Umbenennung im Control Panel) ----------
+// Kampfgerichte und eigene Spiele speichern den Teamnamen als Text. Heißt ein Team im CP inzwischen anders,
+// zeigt der Admin hier die alten Namen und ersetzt sie auf Knopfdruck überall durch den neuen.
+function altNamen() {
+  if (!CP_TEAMS.length) return [];
+  const bekannt = new Set(CP_TEAMS), m = new Map();
+  const eintrag = n => { if (!m.has(n)) m.set(n, { name: n, kg: [], spiele: [] }); return m.get(n); };
+  for (const [id, v] of Object.entries(KG)) if (v && !bekannt.has(v)) eintrag(v).kg.push(id);
+  for (const s of MANUELL) if (s.team && !bekannt.has(s.team)) eintrag(s.team).spiele.push(s.docId);
+  return [...m.values()].sort((a, b) => sortKey(a.name).localeCompare(sortKey(b.name)));
+}
+// Vorschlag: gleicher Name ohne Groß-/Kleinschreibung, Leerzeichen und Bindestriche, sonst Name mit angehängter Nummer (mU12 -> mU12-1)
+function vorschlag(alt) {
+  const n = x => x.toLowerCase().replace(/[\s-]/g, '');
+  return CP_TEAMS.find(t => n(t) === n(alt)) || CP_TEAMS.find(t => n(t) === n(alt) + '1') || '';
+}
+function renderAltNamen() {
+  const ziel = $('#alt-namen'); if (!ziel) return;
+  if (ziel.contains(document.activeElement) || ziel.dataset.busy) return; // beim Bearbeiten nicht neu zeichnen
+  const liste = altNamen();
+  if (!liste.length) { ziel.innerHTML = ''; return; }
+  const opts = alt => `<option value="">– neuen Namen wählen –</option>` + CP_TEAMS.map(t => `<option${t === vorschlag(alt) ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  ziel.innerHTML = `<div class="note alt-namen"><b>Teamnamen, die es im Control Panel nicht mehr gibt</b>
+    <p class="small">Wahrscheinlich wurde das Team im CP umbenannt. Wähle den neuen Namen – dann wird er überall ersetzt. Eigene Spiele für Teams ohne Verbandsspiele (z. B. Freundschaftsspiele) kannst du so lassen.</p>
+    ${liste.map((x, i) => `<div class="alt-row"><span><b>${esc(x.name)}</b> <span class="small">(${[
+      x.kg.length && `${x.kg.length}× Kampfgericht`, x.spiele.length && `${x.spiele.length} eigene${x.spiele.length === 1 ? 's Spiel' : ' Spiele'}`].filter(Boolean).join(', ')})</span></span>
+      <select data-alt="${i}">${opts(x.name)}</select><button type="button" data-umb="${i}">ersetzen</button><span class="imp-msg" id="alt-msg-${i}"></span></div>`).join('')}</div>`;
+  ziel.querySelectorAll('[data-umb]').forEach(b => b.addEventListener('click', async () => {
+    const i = +b.dataset.umb, x = liste[i], neu = ziel.querySelector(`[data-alt="${i}"]`).value, msg = $('#alt-msg-' + i);
+    if (!neu) { msg.className = 'imp-msg err'; msg.textContent = 'Bitte neuen Namen wählen.'; return; }
+    const { doc, writeBatch, serverTimestamp } = fb.fs;
+    ziel.dataset.busy = '1'; b.disabled = true; msg.className = 'imp-msg'; msg.textContent = 'ersetzt …';
+    try {
+      const ops = [...x.kg.map(id => ['einteilung', id, { kg: neu, geaendert: serverTimestamp() }]),
+                   ...x.spiele.map(id => ['spiele', id, { team: neu }])];
+      for (let j = 0; j < ops.length; j += 400) {
+        const batch = writeBatch(fb.db);
+        for (const [col, id, daten] of ops.slice(j, j + 400)) batch.set(doc(fb.db, col, String(id)), daten, { merge: true });
+        await batch.commit();
+      }
+      delete ziel.dataset.busy;
+      for (const id of x.kg) KG[id] = neu;
+      update();
+    } catch (err) {
+      delete ziel.dataset.busy; console.error(err); b.disabled = false;
+      msg.className = 'imp-msg err'; msg.textContent = `Fehler (${err?.code || err?.message || 'unbekannt'}).`;
+    }
+  }));
 }
 
 function renderList() {
@@ -315,7 +373,7 @@ function renderImport() {
     ['Gegner', 'ja*', 'z. B. BG Zehlendorf 1'], ['Halle', 'nein', 'z. B. Putbusser Straße'], ['Adresse', 'nein', 'wird bei bekannten Hallen ergänzt'],
     ['Liga', 'nein', 'z. B. Freundschaftsspiel'], ['Kampfgericht', 'nein', 'Team, nur bei Heimspielen'],
   ];
-  $('#note').innerHTML = `<div id="imp-warn"></div>
+  $('#note').innerHTML = `<div id="imp-warn"></div><div id="alt-namen"></div>
   <details id="imp" class="imp"><summary>＋ Spiele hinzufügen / importieren</summary>
     <div class="imp-tabs"><button type="button" data-tab="form" class="on">Einzeln eintragen</button><button type="button" data-tab="csv">CSV-Datei importieren</button></div>
     <form id="imp-form" class="imp-form" autocomplete="off">

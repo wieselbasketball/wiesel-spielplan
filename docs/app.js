@@ -432,6 +432,78 @@ function zeigeVorschau(res, name) {
 }
 
 // ---------- Passwörter ändern (nur Admin) ----------
+// ---------- Kampfgericht: Teams machen ihr eigenes KG ----------
+// Für gewählte Teams und einen Zeitraum: bei jedem eigenen Heimspiel das Team selbst als Kampfgericht eintragen.
+function renderSelbstKg() {
+  if ($('#skg-box')) return;
+  const box = document.createElement('details');
+  box.id = 'skg-box'; box.className = 'imp';
+  box.innerHTML = `<summary>🧑‍⚖️ Kampfgericht: Teams sich selbst eintragen</summary>
+    <form class="imp-form" id="skg-form" autocomplete="off">
+      <p class="wide small skg-hint">Bei jedem Heimspiel der gewählten Teams im Zeitraum wird das Team selbst als Kampfgericht eingetragen.</p>
+      <div class="wide skg-teams" id="skg-teams"></div>
+      <label>Von<input type="date" id="skg-von" required></label>
+      <label>Bis<input type="date" id="skg-bis" required></label>
+      <label class="wide skg-check"><input type="checkbox" id="skg-ueber"> Bereits eingetragene Kampfgerichte überschreiben</label>
+      <div class="wide skg-vorschau" id="skg-vorschau"></div>
+      <div class="imp-actions wide"><button type="submit" class="primary" id="skg-go" disabled>Eintragen</button><span class="imp-msg" id="skg-msg"></span></div>
+    </form>`;
+  $('#pw-box') ? $('#note').insertBefore(box, $('#pw-box')) : $('#note').appendChild(box);
+  const f = $('#skg-form');
+  $('#skg-von').value = heute;
+  const zeichneTeams = () => {
+    const gewaehlt = new Set([...f.querySelectorAll('.skg-teams input:checked')].map(i => i.value));
+    const heimTeams = TEAMS.filter(t => ALLE.some(s => s.label === t && s.heimspiel));
+    $('#skg-teams').innerHTML = `<div class="skg-alle"><button type="button" id="skg-all">alle</button><button type="button" id="skg-none">keins</button></div>` +
+      heimTeams.map(t => `<label><input type="checkbox" value="${esc(t)}"${gewaehlt.has(t) ? ' checked' : ''}> ${esc(t)}</label>`).join('');
+    $('#skg-all').onclick = () => { f.querySelectorAll('.skg-teams input').forEach(i => i.checked = true); vorschau(); };
+    $('#skg-none').onclick = () => { f.querySelectorAll('.skg-teams input').forEach(i => i.checked = false); vorschau(); };
+  };
+  // Welche Spiele wären betroffen?
+  const auswahl = () => {
+    const teams = new Set([...f.querySelectorAll('.skg-teams input:checked')].map(i => i.value));
+    const von = $('#skg-von').value, bis = $('#skg-bis').value, ueber = $('#skg-ueber').checked;
+    if (!teams.size || !von || !bis || bis < von) return null;
+    const spiele = ALLE.filter(s => s.heimspiel && !s.abgesagt && !s.verzicht && teams.has(s.label) && s.datum >= von && s.datum <= bis);
+    const schonSelbst = spiele.filter(s => KG[s.id] === s.label);
+    const fremd = spiele.filter(s => KG[s.id] && KG[s.id] !== s.label);
+    const neu = spiele.filter(s => !KG[s.id] || (ueber && KG[s.id] !== s.label));
+    return { spiele, schonSelbst, fremd, neu, ueber };
+  };
+  const vorschau = () => {
+    const a = auswahl(), v = $('#skg-vorschau'), go = $('#skg-go');
+    $('#skg-msg').textContent = '';
+    if (!a) { v.textContent = 'Teams und Zeitraum wählen.'; go.disabled = true; go.textContent = 'Eintragen'; return; }
+    const teile = [`${a.spiele.length} Heimspiel${a.spiele.length === 1 ? '' : 'e'} im Zeitraum`];
+    if (a.schonSelbst.length) teile.push(`${a.schonSelbst.length} schon so eingetragen`);
+    if (a.fremd.length) teile.push(a.ueber ? `${a.fremd.length} mit anderem KG werden überschrieben` : `${a.fremd.length} mit anderem KG bleiben unverändert`);
+    v.innerHTML = esc(teile.join(' · ')) + (a.neu.length ? '<ul>' + a.neu.slice(0, 40).map(s =>
+      `<li>${esc(fmtDay(s.datum))} ${esc(zeit(s))} · <b>${esc(s.label)}</b> – ${esc(s.gast)}${KG[s.id] ? ` <span class="small">(bisher ${esc(KG[s.id])})</span>` : ''}</li>`).join('') +
+      (a.neu.length > 40 ? `<li>… und ${a.neu.length - 40} weitere</li>` : '') + '</ul>' : '');
+    go.disabled = !a.neu.length;
+    go.textContent = a.neu.length ? `${a.neu.length} Spiel${a.neu.length === 1 ? '' : 'e'} eintragen` : 'Nichts einzutragen';
+  };
+  box.addEventListener('toggle', () => { if (box.open) { zeichneTeams(); vorschau(); } });
+  f.addEventListener('change', vorschau);
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const a = auswahl(); if (!a?.neu.length) return;
+    const go = $('#skg-go'), msg = $('#skg-msg');
+    go.disabled = true; msg.className = 'imp-msg'; msg.textContent = 'speichert …';
+    const { doc, writeBatch, serverTimestamp } = fb.fs;
+    try {
+      for (let i = 0; i < a.neu.length; i += 400) {
+        const b = writeBatch(fb.db);
+        for (const s of a.neu.slice(i, i + 400)) b.set(doc(fb.db, 'einteilung', String(s.id)), { kg: s.label, geaendert: serverTimestamp() });
+        await b.commit();
+      }
+      for (const s of a.neu) KG[s.id] = s.label;
+      update(); vorschau();
+      msg.textContent = `${a.neu.length} Spiel${a.neu.length === 1 ? '' : 'e'} eingetragen.`;
+    } catch (err) { console.error(err); msg.className = 'imp-msg err'; msg.textContent = `Fehler beim Speichern (${err?.code || err?.message || 'unbekannt'}).`; go.disabled = false; }
+  });
+}
+
 const PW_FEHLER = c => /invalid-credential|wrong-password|user-not-found|invalid-login/.test(c) ? 'Aktuelles Passwort ist falsch.'
   : /weak-password/.test(c) ? 'Neues Passwort ist zu schwach.'
   : /too-many-requests/.test(c) ? 'Zu viele Versuche – bitte ein paar Minuten warten.'
@@ -608,7 +680,7 @@ async function initFirebase(standText) {
       update();
     }, err => { console.error(err); $('#list').innerHTML = `<div class="empty">Einteilung konnte nicht geladen werden (${esc(err.code || err.message)}).</div>`; });
     fb.unsub = () => { unsubSpiele(); unsubKg(); };
-    if (MODE === 'admin') { renderImport(); renderPasswort(); }
+    if (MODE === 'admin') { renderImport(); renderSelbstKg(); renderPasswort(); }
     if (!Object.keys(COACHES).length) loadCoaches();
     update();
   });

@@ -140,3 +140,14 @@ main { max-width:900px; margin:0 auto; padding:14px 12px 60px; }
 /* Trainer des KG-Teams (Ansprechpartner, falls niemand kommt) */
 .kg .coach { display:block; font-size:11px; line-height:1.25; margin-top:3px; color:rgba(255,255,255,.75); overflow-wrap:anywhere; }
 .kg.offen .coach { color:var(--muted); }
+
+/* Kampfgericht: Teams sich selbst eintragen */
+.skg-hint { margin:0; font-size:13px; color:var(--muted); }
+.skg-teams { display:flex; flex-wrap:wrap; gap:6px 14px; }
+.skg-teams label { flex-direction:row; align-items:center; gap:5px; font-size:14px; color:var(--black); font-weight:500; }
+.skg-alle { width:100%; display:flex; gap:6px; }
+.skg-alle button { font:inherit; font-size:12px; background:#fff; border:1px solid var(--line); border-radius:6px; padding:3px 9px; cursor:pointer; }
+.imp-form .skg-check { flex-direction:row; align-items:center; gap:6px; font-size:14px; color:var(--black); font-weight:500; }
+.skg-vorschau { font-size:14px; }
+.skg-vorschau ul { margin:6px 0 0; padding-left:18px; max-height:260px; overflow:auto; }
+.skg-vorschau .small { color:var(--muted); font-size:12px; }

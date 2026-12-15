@@ -15,6 +15,11 @@ service cloud.firestore {
       allow write: if request.auth != null
                    && request.auth.token.email == 'spielbetrieb@weddinger-wiesel.de';
     }
+    // Notizen je Spiel (ID = Spiel-ID) – nur für den Admin
+    match /notizen/{spielId} {
+      allow read, write: if request.auth != null
+                         && request.auth.token.email == 'spielbetrieb@weddinger-wiesel.de';
+    }
     match /{document=**} {
       allow read, write: if false;
     }

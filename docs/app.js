@@ -20,9 +20,11 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 let SPIELE = [], TEAMS = [], KG = {}, fb = null, AKTUELL = [];
 // DBB = Spiele vom Verband (spiele.json), MANUELL = per Admin-Import angelegte Spiele (Firestore „spiele“)
 let DBB = [], MANUELL = [], ALLE = [], CP_TEAMS = [];
+// Admin-Notizen je Spiel (Firestore „notizen“, nur Admin lesbar); NOTIZ_OFFEN = gerade bearbeitete Spiel-ID
+let NOTIZ = {}, NOTIZ_OFFEN = null;
 // heim: 'alle' | Hallenname | '' (keine Heimspiele)
 // kg: '' = alle, '__offen' = ohne Kampfgericht, sonst Teamname (wer KG macht)
-const state = { heim: 'alle', team: '', kg: '', auswaerts: false };
+const state = { heim: 'alle', team: '', kg: '', auswaerts: false, ansicht: localStorage.getItem('ansicht') === 'hallen' ? 'hallen' : 'zeitlich' };
 
 // ---------- Daten ----------
 // Teamname aus dem Control Panel (cpName); nur als Notlösung aus DBB-Daten gebaut
@@ -109,6 +111,36 @@ const manTag = s => !s.manuell || MODE === 'public' ? '' : ` <span class="tag-ma
 const srLink = s => MODE === 'public' || s.manuell || s.abgesagt || s.verzicht ? ''
   : ` <a class="sr-link" href="${SR_QUITTUNG_URL}#quittung/${encodeURIComponent(s.id)}" target="_blank" rel="noopener" title="SR-Quittung">SR-Quittung ↗</a>`;
 
+// Notiz je Spiel – nur im Admin, z. B. kurze Absprachen zwischen den Admins
+function notizHtml(s) {
+  if (MODE !== 'admin' || !fb) return '';
+  const id = esc(s.id), t = NOTIZ[s.id];
+  if (NOTIZ_OFFEN === String(s.id)) return `<div class="notiz edit"><textarea id="nz-text" rows="2" maxlength="1000" placeholder="Notiz zu diesem Spiel (nur für Admins sichtbar)">${esc(t || '')}</textarea>
+    <div class="nz-btns"><button type="button" class="primary" data-nz-save="${id}">Speichern</button><button type="button" data-nz-cancel>Abbrechen</button><span class="imp-msg" id="nz-msg"></span></div></div>`;
+  return t ? `<div class="notiz"><span class="nz-t">💬 ${esc(t)}</span><button type="button" class="nz-edit" data-nz-open="${id}">bearbeiten</button></div>`
+    : `<div class="notiz leer"><button type="button" class="nz-edit" data-nz-open="${id}">💬 Notiz</button></div>`;
+}
+function notizEvents() {
+  document.querySelectorAll('[data-nz-open]').forEach(b => b.addEventListener('click', () => {
+    NOTIZ_OFFEN = b.dataset.nzOpen; renderList(); $('#nz-text')?.focus();
+  }));
+  $('[data-nz-cancel]')?.addEventListener('click', () => { NOTIZ_OFFEN = null; renderList(); });
+  $('[data-nz-save]')?.addEventListener('click', async e => {
+    const id = e.target.dataset.nzSave, text = $('#nz-text').value.trim(), msg = $('#nz-msg');
+    const { doc, setDoc, deleteDoc, serverTimestamp } = fb.fs;
+    e.target.disabled = true; msg.className = 'imp-msg'; msg.textContent = 'speichert …';
+    try {
+      const ref = doc(fb.db, 'notizen', String(id));
+      if (text) await setDoc(ref, { text, geaendert: serverTimestamp() }); else await deleteDoc(ref);
+      if (text) NOTIZ[id] = text; else delete NOTIZ[id];
+      NOTIZ_OFFEN = null; update();
+    } catch (err) {
+      console.error(err); e.target.disabled = false; msg.className = 'imp-msg err';
+      msg.textContent = /permission/.test(err?.code || '') ? 'Keine Berechtigung – bitte Firestore-Regeln für „notizen“ ergänzen.' : `Fehler (${err?.code || err?.message || 'unbekannt'}).`;
+    }
+  });
+}
+
 function card(s) {
   if (!s.heimspiel) {
     const m = maps(s);
@@ -117,6 +149,7 @@ function card(s) {
     <div class="time">${esc(zeit(s))}</div>
     <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}</div>
     <div class="meta">${esc(s.liga)}${s.liga ? ' · ' : ''}${halle}${manTag(s)}</div>
+    ${notizHtml(s)}
   </div>`;
   }
   return `<div class="card${s.abgesagt ? ' abgesagt' : ''}">
@@ -124,6 +157,7 @@ function card(s) {
     <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}</div>
     <div class="meta">${esc(s.liga)}${manTag(s)}${srLink(s)}</div>
     ${kgHtml(s)}
+    ${notizHtml(s)}
   </div>`;
 }
 
@@ -132,7 +166,13 @@ function renderFilters() {
   const teamSel = `<select id="f-team"><option value="">Spiele: alle Teams</option>${TEAMS.map(t => `<option${t === state.team ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const kgSel = fb ? `<select id="f-kg"><option value="">Kampfgericht: alle</option><option value="__offen"${state.kg === '__offen' ? ' selected' : ''}>Kampfgericht: noch offen</option>${TEAMS.map(t => `<option value="${esc(t)}"${t === state.kg ? ' selected' : ''}>Kampfgericht: ${esc(t)}</option>`).join('')}</select>` : '';
   const aus = `<label class="chip away-chip"><input type="checkbox" id="f-aus"${state.auswaerts ? ' checked' : ''}> Auswärtsspiele</label>`;
-  $('#filters').innerHTML = `<div class="halls">${halls}${aus}</div>${teamSel}${kgSel}`;
+  const ansicht = `<div class="ansicht" role="group" aria-label="Ansicht">${[['zeitlich', 'Zeitlich'], ['hallen', 'Nach Hallen']].map(([v, t]) =>
+    `<button type="button" data-ansicht="${v}" aria-pressed="${state.ansicht === v}">${t}</button>`).join('')}</div>`;
+  $('#filters').innerHTML = `<div class="halls">${halls}${aus}</div>${ansicht}${teamSel}${kgSel}`;
+  document.querySelectorAll('[data-ansicht]').forEach(b => b.addEventListener('click', () => {
+    state.ansicht = b.dataset.ansicht; try { localStorage.setItem('ansicht', state.ansicht); } catch {}
+    update();
+  }));
   // Halle anhaken = nur diese Halle; Haken wieder wegnehmen = zurück zu allen Heimspielen
   // Halle anhaken = nur diese Halle; Halle abhaken = wieder alle Heimspiele;
   // „Alle Heimspiele“ abhaken = gar keine Heimspiele (z. B. um nur Auswärtsspiele zu sehen)
@@ -147,8 +187,9 @@ function renderFilters() {
 }
 
 function update() {
-  renderFilters(); renderList();
-  if (MODE === 'admin' && fb) renderAltNamen();
+  renderFilters();
+  if (!NOTIZ_OFFEN) renderList(); // offene Notiz nicht beim Tippen wegzeichnen
+  if (MODE === 'admin' && fb) { renderAltNamen(); renderAnsetzungen(); }
 }
 
 // ---------- Alte Teamnamen (z. B. nach Umbenennung im Control Panel) ----------
@@ -222,7 +263,20 @@ function renderList() {
   $('#ex-csv')?.addEventListener('click', exportCsv);
   $('#ex-print')?.addEventListener('click', () => window.print());
   let html = '', lastDay = '', lastHall = null;
-  for (const s of list) {
+  if (state.ansicht === 'hallen') {
+    // Nach Hallen: je Halle alle Spiele zeitlich, dann „Halle noch offen“, dann Auswärts
+    const hallen = [...list].sort((a, b) => a.gruppe.localeCompare(b.gruppe) || a.datum.localeCompare(b.datum) || String(a.zeit).localeCompare(String(b.zeit)));
+    for (const s of hallen) {
+      if (s.gruppe !== lastHall) {
+        const m = maps(s);
+        html += `<h2 class="day hall-head">${!s.heimspiel ? 'Auswärts' : offen(s.halle) ? 'Halle noch offen'
+          : (m ? `<a href="${m}" target="_blank" rel="noopener">${esc(s.halle)}</a>` : esc(s.halle))}</h2>`;
+        lastHall = s.gruppe; lastDay = '';
+      }
+      if (s.datum !== lastDay) { html += `<h3 class="hall">${fmtDay(s.datum)}${s.datum === heute ? ' · heute' : ''}</h3>`; lastDay = s.datum; }
+      html += card(s);
+    }
+  } else for (const s of list) {
     if (s.datum !== lastDay) {
       html += `<h2 class="day${s.datum === heute ? ' today' : ''}">${fmtDay(s.datum)}${s.datum === heute ? ' · heute' : ''}</h2>`;
       lastDay = s.datum; lastHall = null;
@@ -241,6 +295,7 @@ function renderList() {
   if (MODE === 'admin' && fb) {
     document.querySelectorAll('.kg select[data-id]').forEach(sel => sel.addEventListener('change', () => saveKg(sel)));
     document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteManual(b.dataset.del)));
+    notizEvents();
   }
 }
 
@@ -490,6 +545,37 @@ function zeigeVorschau(res, name) {
 }
 
 // ---------- Passwörter ändern (nur Admin) ----------
+// ---------- Ansetzungen: wie oft macht jedes Team Kampfgericht? (für eine faire Verteilung) ----------
+function renderAnsetzungen() {
+  let box = $('#ans-box');
+  if (!box) {
+    box = document.createElement('details');
+    box.id = 'ans-box'; box.className = 'imp';
+    box.innerHTML = `<summary>📊 Kampfgericht-Ansetzungen je Team</summary><div id="ans-inhalt"></div>`;
+    const vor = $('#skg-box') || $('#pw-box');
+    vor ? $('#note').insertBefore(box, vor) : $('#note').appendChild(box);
+    box.addEventListener('toggle', () => { if (box.open) renderAnsetzungen(); });
+  }
+  if (!box.open) return;
+  const nachId = new Map(ALLE.map(s => [String(s.id), s]));
+  const z = new Map(CP_TEAMS.map(t => [t, { gesamt: 0, kommend: 0, heim: 0 }]));
+  const zeile = t => { if (!z.has(t)) z.set(t, { gesamt: 0, kommend: 0, heim: 0 }); return z.get(t); };
+  for (const [id, t] of Object.entries(KG)) {
+    if (!t) continue;
+    const r = zeile(t), sp = nachId.get(String(id));
+    r.gesamt++; if (sp && sp.datum >= heute) r.kommend++;
+  }
+  for (const s of ALLE) if (s.heimspiel && !s.abgesagt && !s.verzicht && s.label) zeile(s.label).heim++;
+  const teams = [...z.keys()].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+  const max = Math.max(1, ...teams.map(t => z.get(t).gesamt));
+  const summe = teams.reduce((n, t) => n + z.get(t).gesamt, 0);
+  $('#ans-inhalt').innerHTML = `<p class="small">Gezählt werden alle eingetragenen Kampfgerichte der Saison (vergangene und kommende). „Heimspiele“ = eigene Heimspiele des Teams zum Vergleich.</p>
+    <table class="ans"><thead><tr><th>Team</th><th>KG gesamt</th><th>davon kommend</th><th>Heimspiele</th><th></th></tr></thead><tbody>
+    ${teams.map(t => { const r = z.get(t); return `<tr${CP_TEAMS.includes(t) ? '' : ' class="alt"'}><td>${esc(t)}${CP_TEAMS.includes(t) ? '' : ' <span class="small">(alter Name)</span>'}</td>
+      <td>${r.gesamt}</td><td>${r.kommend}</td><td>${r.heim}</td><td class="bar"><span style="width:${Math.round(r.gesamt / max * 100)}%"></span></td></tr>`; }).join('')}
+    </tbody><tfoot><tr><td>Summe</td><td>${summe}</td><td></td><td></td><td></td></tr></tfoot></table>`;
+}
+
 // ---------- Kampfgericht: Teams machen ihr eigenes KG ----------
 // Für gewählte Teams und einen Zeitraum: bei jedem eigenen Heimspiel das Team selbst als Kampfgericht eintragen.
 function renderSelbstKg() {
@@ -737,8 +823,13 @@ async function initFirebase(standText) {
       if (MODE === 'admin' && document.activeElement?.tagName === 'SELECT') return;
       update();
     }, err => { console.error(err); $('#list').innerHTML = `<div class="empty">Einteilung konnte nicht geladen werden (${esc(err.code || err.message)}).</div>`; });
-    fb.unsub = () => { unsubSpiele(); unsubKg(); };
-    if (MODE === 'admin') { renderImport(); renderSelbstKg(); renderPasswort(); }
+    let unsubNotiz = () => {};
+    if (MODE === 'admin' && IST_ADMIN(user.email)) unsubNotiz = fs.onSnapshot(fs.collection(fb.db, 'notizen'), snap => {
+      NOTIZ = {}; snap.forEach(d => { NOTIZ[d.id] = d.data().text; });
+      update();
+    }, err => console.warn('Notizen nicht lesbar (Firestore-Regeln für „notizen“ ergänzen?):', err));
+    fb.unsub = () => { unsubSpiele(); unsubKg(); unsubNotiz(); };
+    if (MODE === 'admin') { renderImport(); renderSelbstKg(); renderAnsetzungen(); renderPasswort(); }
     if (!Object.keys(COACHES).length) loadCoaches();
     update();
   });

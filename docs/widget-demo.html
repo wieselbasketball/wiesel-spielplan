@@ -21,7 +21,7 @@
 const h = location.hash.slice(1);
 if (h) { document.getElementById('team').setAttribute('data-wiesel-spielplan', h); document.getElementById('slug').textContent = h; }
 </script>
-<script src="widget.js?v=1"></script>
+<script src="widget.js?v=2"></script>
 <script>
 fetch('data/spiele.json').then(r => r.json()).then(d => {
   const t = [...new Map(d.spiele.map(s => [s.slug, s.cpName])).entries()].sort((a, b) => a[1].localeCompare(b[1]));

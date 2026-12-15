@@ -30,7 +30,7 @@
     '.wsp-match{font-weight:600}' +
     '.wsp-meta{grid-column:2/4;font-size:13px;color:#666}' +
     '.wsp-meta a{color:#666}' +
-    '.wsp-tag{display:inline-block;font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;font-size:13px;letter-spacing:.5px;text-transform:uppercase;padding:1px 7px;border-radius:4px;background:#C8102E;color:#fff;margin-right:6px}' +
+    '.wsp-tag{display:inline-block;font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;font-size:13px;letter-spacing:.3px;padding:1px 7px;border-radius:4px;background:#C8102E;color:#fff;margin-right:6px}' +
     '.wsp-row.aus .wsp-tag{background:#111}' +
     '.wsp-res{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;font-size:18px;white-space:nowrap}' +
     '.wsp-res.s{color:#16a34a}.wsp-res.n{color:#C8102E}' +

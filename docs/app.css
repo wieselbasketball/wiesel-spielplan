@@ -193,3 +193,15 @@ table.ans .bar { width:30%; } table.ans .bar span { display:block; height:8px; b
 .hallen-tag { display:inline-block; font-weight:700; color:var(--black); margin-right:8px; }
 .hallen-tag a { color:inherit; }
 .tag-sub { font-size:13px; font-weight:600; color:var(--muted); margin:6px 0 4px 2px; }
+/* Kampfgericht auf Vorbehalt (nur Admins sehen es): gelb statt schwarz */
+.kg.vorbehalt { background:#fde68a; color:var(--black); border:2px dashed #b45309; }
+.kg.vorbehalt b { color:#92400e; }
+.kg.vorbehalt .coach { color:#78350f; }
+.kg.vorbehalt .saved { color:var(--green); }
+.kg .vb-tag { display:inline-block; font-size:10px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; background:#b45309; color:#fff; border-radius:4px; padding:1px 5px; margin-top:3px; }
+.kg .vb-btn { font:inherit; font-size:11px; font-weight:600; margin-top:3px; padding:2px 7px; border-radius:5px; cursor:pointer; border:1px solid #b45309; background:#fff; color:#92400e; }
+.kg .vb-btn.leise { border-color:rgba(255,255,255,.35); background:transparent; color:rgba(255,255,255,.7); }
+.kg .vb-btn:disabled { opacity:.5; }
+.vb-zahl { color:#b45309; }
+.vb-neu { display:flex; align-items:center; gap:6px; margin-top:10px; font-size:13px; }
+@media print { .kg .vb-btn { display:none; } }

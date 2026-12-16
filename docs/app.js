@@ -22,8 +22,14 @@ let SPIELE = [], TEAMS = [], KG = {}, fb = null, AKTUELL = [];
 let DBB = [], MANUELL = [], ALLE = [], CP_TEAMS = [];
 // Admin-Notizen je Spiel (Firestore „notizen“, nur Admin lesbar); NOTIZ_OFFEN = gerade bearbeitete Spiel-ID
 let NOTIZ = {}, NOTIZ_OFFEN = null;
+// Kampfgericht „auf Vorbehalt“ (Feld vorbehalt:true in „einteilung“): VB = Spiel-IDs mit Vorbehalt.
+// Nur Admins bekommen solche Einträge zu sehen; Coaches sehen dort kein KG, bis ein Admin bestätigt.
+let VB = new Set(), ADMIN_USER = false;
+// Neue Einträge gleich auf Vorbehalt setzen (Admin-Schalter, auf diesem Gerät gemerkt)
+const NEU_VB = () => { try { return localStorage.getItem('kgNeuVorbehalt') === '1'; } catch { return false; } };
+const vbFeld = () => NEU_VB() ? { vorbehalt: true } : {};
 // heim: 'alle' | Hallenname | '' (keine Heimspiele)
-// kg: '' = alle, '__offen' = ohne Kampfgericht, sonst Teamname (wer KG macht)
+// kg: '' = alle, '__offen' = ohne Kampfgericht, '__vb' = auf Vorbehalt (nur Admin), sonst Teamname (wer KG macht)
 const state = { heim: 'alle', team: '', kg: '', auswaerts: false, ansicht: localStorage.getItem('ansicht') === 'hallen' ? 'hallen' : 'zeitlich' };
 
 // ---------- Daten ----------
@@ -76,17 +82,20 @@ function fromDoc(id, d) {
 // ---------- Anzeige ----------
 function kgHtml(s) {
   if (MODE === 'public') return '';
-  const v = KG[s.id] || '';
-  const cls = `kg${v ? '' : ' offen'}`;
+  const v = KG[s.id] || '', vb = v && VB.has(String(s.id));
+  const cls = `kg${v ? '' : ' offen'}${vb ? ' vorbehalt' : ''}`;
   if (!fb) return MODE === 'admin' ? `<div class="kg offen"><b>Kampfgericht</b><select disabled><option>folgt</option></select></div>` : '';
-  if (MODE === 'view') return `<div class="${cls}"><b>Kampfgericht</b><span class="val">${v ? esc(v) : 'offen'}</span>${coachHtml(v)}</div>`;
+  if (MODE === 'view') return `<div class="${cls}"><b>Kampfgericht</b><span class="val">${v ? esc(v) : 'offen'}</span>${vb ? '<span class="vb-tag">Vorbehalt</span>' : ''}${coachHtml(v)}</div>`;
+  const vbHtml = !v ? '' : vb
+    ? `<span class="vb-tag">Vorbehalt</span><button type="button" class="vb-btn" data-vb-ok="${esc(s.id)}" title="Vorbehalt aufheben: Coaches sehen das Kampfgericht dann">bestätigen</button>`
+    : `<button type="button" class="vb-btn leise" data-vb-set="${esc(s.id)}" title="Auf Vorbehalt setzen: Coaches sehen das Kampfgericht dann nicht">auf Vorbehalt</button>`;
   const opts = ['<option value="">offen</option>', ...TEAMS.map(t => `<option${t === v ? ' selected' : ''}>${esc(t)}</option>`)];
   // Gespeicherter Name, den es im Control Panel nicht (mehr) gibt: kenntlich machen statt still ans Ende zu hängen
   const alt = v && CP_TEAMS.length && !CP_TEAMS.includes(v);
   const altOpt = `<option selected value="${esc(v)}">${esc(v)}${alt ? ' (alter Name)' : ''}</option>`;
   if (v && !TEAMS.includes(v)) opts.splice(1, 0, altOpt);
   else if (alt) opts[opts.findIndex(o => o.includes(' selected>'))] = altOpt;
-  return `<div class="${cls}" id="kg-${s.id}"><b>Kampfgericht</b><select data-id="${s.id}">${opts.join('')}</select>${coachHtml(v)}<span class="saved" id="ok-${s.id}"></span></div>`;
+  return `<div class="${cls}" id="kg-${s.id}"><b>Kampfgericht</b><select data-id="${s.id}">${opts.join('')}</select>${vbHtml}${coachHtml(v)}<span class="saved" id="ok-${s.id}"></span></div>`;
 }
 const coachHtml = team => team && COACHES[team] ? `<span class="coach">Coach: ${esc(COACHES[team])}</span>` : '';
 
@@ -167,7 +176,7 @@ function card(s) {
 function renderFilters() {
   const halls = HALLEN.map(([v, t]) => `<label class="chip${v === 'alle' ? ' chip-alle' : ''}"><input type="checkbox" data-halle="${esc(v)}"${state.heim === v ? ' checked' : ''}> ${t}</label>`).join('');
   const teamSel = `<select id="f-team"><option value="">Spiele: alle Teams</option>${TEAMS.map(t => `<option${t === state.team ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-  const kgSel = fb ? `<select id="f-kg"><option value="">Kampfgericht: alle</option><option value="__offen"${state.kg === '__offen' ? ' selected' : ''}>Kampfgericht: noch offen</option>${TEAMS.map(t => `<option value="${esc(t)}"${t === state.kg ? ' selected' : ''}>Kampfgericht: ${esc(t)}</option>`).join('')}</select>` : '';
+  const kgSel = fb ? `<select id="f-kg"><option value="">Kampfgericht: alle</option><option value="__offen"${state.kg === '__offen' ? ' selected' : ''}>Kampfgericht: noch offen</option>${ADMIN_USER ? `<option value="__vb"${state.kg === '__vb' ? ' selected' : ''}>Kampfgericht: auf Vorbehalt</option>` : ''}${TEAMS.map(t => `<option value="${esc(t)}"${t === state.kg ? ' selected' : ''}>Kampfgericht: ${esc(t)}</option>`).join('')}</select>` : '';
   const aus = `<label class="chip away-chip"><input type="checkbox" id="f-aus"${state.auswaerts ? ' checked' : ''}> Auswärtsspiele</label>`;
   const ansicht = `<div class="ansicht" role="group" aria-label="Ansicht">${[['zeitlich', 'Zeitlich'], ['hallen', 'Nach Hallen']].map(([v, t]) =>
     `<button type="button" data-ansicht="${v}" aria-pressed="${state.ansicht === v}">${t}</button>`).join('')}</div>`;
@@ -192,7 +201,7 @@ function renderFilters() {
 function update() {
   renderFilters();
   if (!NOTIZ_OFFEN) renderList(); // offene Notiz nicht beim Tippen wegzeichnen
-  if (MODE === 'admin' && fb) { renderAltNamen(); renderAnsetzungen(); }
+  if (MODE === 'admin' && fb) { renderAltNamen(); renderAnsetzungen(); renderVorbehalt(); }
 }
 
 // ---------- Alte Teamnamen (z. B. nach Umbenennung im Control Panel) ----------
@@ -254,13 +263,14 @@ function renderList() {
     (s.heimspiel ? (heimSel === 'alle' || s.halle === heimSel) : ausSel) &&
     (!state.team || s.label === state.team) &&
     // Kampfgericht-Filter betrifft nur Heimspiele
-    (!state.kg || (s.heimspiel && (state.kg === '__offen' ? !KG[s.id] : KG[s.id] === state.kg))));
+    (!state.kg || (s.heimspiel && (state.kg === '__offen' ? !KG[s.id] : state.kg === '__vb' ? VB.has(String(s.id)) : KG[s.id] === state.kg))));
   const heim = list.filter(s => s.heimspiel), aus = list.length - heim.length;
   const offenCount = fb ? heim.filter(s => !KG[s.id]).length : 0;
+  const vbCount = ADMIN_USER ? heim.filter(s => VB.has(String(s.id))).length : 0;
   const zaehler = [
     heimSel && `${heim.length} Heimspiel${heim.length === 1 ? '' : 'e'}`,
     ausSel && `${aus} Auswärtsspiel${aus === 1 ? '' : 'e'}`,
-    fb && heimSel && `${offenCount} ohne KG`].filter(Boolean).join(' · ');
+    fb && heimSel && `${offenCount} ohne KG`, vbCount && `${vbCount} auf Vorbehalt`].filter(Boolean).join(' · ');
   $('#count').innerHTML = `<span>${esc(zaehler)}</span>` + (list.length
     ? `<span class="export"><button id="ex-csv" type="button">Excel</button><button id="ex-print" type="button">Drucken / PDF</button></span>` : '');
   $('#ex-csv')?.addEventListener('click', exportCsv);
@@ -302,6 +312,12 @@ function renderList() {
   if (MODE === 'admin' && fb) {
     document.querySelectorAll('.kg select[data-id]').forEach(sel => sel.addEventListener('change', () => saveKg(sel)));
     document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteManual(b.dataset.del)));
+    document.querySelectorAll('[data-vb-set],[data-vb-ok]').forEach(b => b.addEventListener('click', async () => {
+      const id = b.dataset.vbSet || b.dataset.vbOk, ok = $('#ok-' + id);
+      b.disabled = true;
+      try { await setVorbehalt([id], !!b.dataset.vbSet); }
+      catch (e) { console.error(e); b.disabled = false; if (ok) { ok.className = 'saved err'; ok.textContent = 'Fehler'; } }
+    }));
     notizEvents();
   }
 }
@@ -315,7 +331,7 @@ function exportCsv() {
     const dt = new Date(s.datum + 'T12:00:00');
     return [dt.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }), TAGE[dt.getDay()], zeit(s), s.label, s.heim, s.gast,
       s.heimspiel ? 'Heim' : 'Auswärts', s.liga, offen(s.halle) ? 'offen' : s.halle, offen(s.halle) ? '' : s.adresse,
-      s.heimspiel && fb ? (KG[s.id] || 'offen') : '', s.heimspiel && fb ? (COACHES[KG[s.id]] || '') : '', s.abgesagt ? 'abgesagt' : ''];
+      s.heimspiel && fb ? (KG[s.id] ? KG[s.id] + (VB.has(String(s.id)) ? ' (Vorbehalt)' : '') : 'offen') : '', s.heimspiel && fb ? (COACHES[KG[s.id]] || '') : '', s.abgesagt ? 'abgesagt' : ''];
   });
   // Semikolon + BOM, damit Excel (deutsch) Umlaute und Spalten richtig erkennt
   const csv = '\ufeff' + [kopf, ...zeilen].map(z => z.map(zelle).join(';')).join('\r\n');
@@ -413,7 +429,7 @@ async function speichere(eintraege) {
     for (const e of eintraege.slice(i, i + 200)) {
       const ref = doc(collection(fb.db, 'spiele'));
       batch.set(ref, { ...e.spiel, erstellt: serverTimestamp() });
-      if (e.kg) batch.set(doc(fb.db, 'einteilung', 'm_' + ref.id), { kg: e.kg, geaendert: serverTimestamp() });
+      if (e.kg) batch.set(doc(fb.db, 'einteilung', 'm_' + ref.id), { kg: e.kg, geaendert: serverTimestamp(), ...vbFeld() });
     }
     await batch.commit();
   }
@@ -645,10 +661,10 @@ function renderSelbstKg() {
     try {
       for (let i = 0; i < a.neu.length; i += 400) {
         const b = writeBatch(fb.db);
-        for (const s of a.neu.slice(i, i + 400)) b.set(doc(fb.db, 'einteilung', String(s.id)), { kg: s.label, geaendert: serverTimestamp() });
+        for (const s of a.neu.slice(i, i + 400)) b.set(doc(fb.db, 'einteilung', String(s.id)), { kg: s.label, geaendert: serverTimestamp(), ...vbFeld() });
         await b.commit();
       }
-      for (const s of a.neu) KG[s.id] = s.label;
+      for (const s of a.neu) { KG[s.id] = s.label; if (NEU_VB()) VB.add(String(s.id)); else VB.delete(String(s.id)); }
       update(); vorschau();
       msg.textContent = `${a.neu.length} Spiel${a.neu.length === 1 ? '' : 'e'} eingetragen.`;
     } catch (err) { console.error(err); msg.className = 'imp-msg err'; msg.textContent = `Fehler beim Speichern (${err?.code || err?.message || 'unbekannt'}).`; go.disabled = false; }
@@ -730,6 +746,57 @@ async function aenderePasswort(email, alt, neu) {
   }
 }
 
+// ---------- Kampfgericht auf Vorbehalt (nur Admin) ----------
+// an = true: auf Vorbehalt setzen; an = false: bestätigen (Vorbehalt aufheben). Nur Spiele mit eingetragenem KG.
+async function setVorbehalt(ids, an) {
+  const { doc, writeBatch, serverTimestamp, deleteField } = fb.fs;
+  ids = ids.map(String).filter(id => KG[id] && VB.has(id) !== an);
+  for (let i = 0; i < ids.length; i += 400) {
+    const b = writeBatch(fb.db);
+    for (const id of ids.slice(i, i + 400)) b.set(doc(fb.db, 'einteilung', id), { vorbehalt: an ? true : deleteField(), geaendert: serverTimestamp() }, { merge: true });
+    await b.commit();
+  }
+  for (const id of ids) an ? VB.add(id) : VB.delete(id);
+  update();
+  return ids.length;
+}
+function renderVorbehalt() {
+  let box = $('#vb-box');
+  if (!box) {
+    box = document.createElement('details');
+    box.id = 'vb-box'; box.className = 'imp';
+    box.innerHTML = `<summary>⏳ Kampfgericht auf Vorbehalt <span class="vb-zahl" id="vb-zahl"></span></summary>
+      <div><p class="small">Kampfgerichte auf Vorbehalt sehen nur Admins (gelb markiert). Coaches sehen dort kein Kampfgericht, bis ein Admin bestätigt.
+        Einzelne Spiele: Knopf im Kampfgericht-Feld. Die Knöpfe hier gelten für alle Heimspiele, die gerade in der Liste stehen (Filter oben).</p>
+      <div class="imp-actions"><button type="button" id="vb-alle-set"></button><button type="button" class="primary" id="vb-alle-ok"></button><span class="imp-msg" id="vb-msg"></span></div>
+      <label class="skg-check vb-neu"><input type="checkbox" id="vb-neu"> Neue Einträge automatisch auf Vorbehalt setzen (auf diesem Gerät)</label></div>`;
+    const vor = $('#ans-box') || $('#skg-box') || $('#pw-box');
+    vor ? $('#note').insertBefore(box, vor) : $('#note').appendChild(box);
+    $('#vb-neu').checked = NEU_VB();
+    $('#vb-neu').addEventListener('change', e => { try { localStorage.setItem('kgNeuVorbehalt', e.target.checked ? '1' : '0'); } catch {} });
+    const los = async an => {
+      const ids = AKTUELL.filter(s => s.heimspiel && KG[s.id] && VB.has(String(s.id)) !== an).map(s => String(s.id)), msg = $('#vb-msg');
+      if (!ids.length) return;
+      msg.className = 'imp-msg'; msg.textContent = 'speichert …';
+      try {
+        const n = await setVorbehalt(ids, an);
+        msg.textContent = an ? `${n} Kampfgericht${n === 1 ? '' : 'e'} auf Vorbehalt gesetzt.` : `${n} Vorbehalt${n === 1 ? '' : 'e'} bestätigt.`;
+      } catch (err) { console.error(err); msg.className = 'imp-msg err'; msg.textContent = `Fehler beim Speichern (${err?.code || err?.message || 'unbekannt'}).`; }
+    };
+    $('#vb-alle-set').addEventListener('click', () => los(true));
+    $('#vb-alle-ok').addEventListener('click', () => los(false));
+  }
+  const gesamt = SPIELE.filter(s => s.heimspiel && VB.has(String(s.id))).length;
+  $('#vb-zahl').textContent = gesamt ? `(${gesamt})` : '';
+  const heim = AKTUELL.filter(s => s.heimspiel && KG[s.id]);
+  const nSet = heim.filter(s => !VB.has(String(s.id))).length, nOk = heim.length - nSet;
+  const set = $('#vb-alle-set'), ok = $('#vb-alle-ok');
+  set.textContent = !nSet ? 'Keine Kampfgerichte ohne Vorbehalt in der Liste'
+    : nSet === 1 ? '1 angezeigtes Kampfgericht auf Vorbehalt' : `Alle ${nSet} angezeigten Kampfgerichte auf Vorbehalt`;
+  ok.textContent = !nOk ? 'Keine Vorbehalte in der Liste' : nOk === 1 ? '1 angezeigten Vorbehalt bestätigen' : `Alle ${nOk} angezeigten Vorbehalte bestätigen`;
+  set.disabled = !nSet; ok.disabled = !nOk;
+}
+
 // ---------- Firebase ----------
 async function saveKg(sel) {
   const id = sel.dataset.id, v = sel.value, ok = $('#ok-' + id);
@@ -737,7 +804,9 @@ async function saveKg(sel) {
   ok.className = 'saved'; ok.textContent = 'speichert …';
   try {
     const ref = doc(fb.db, 'einteilung', String(id));
-    if (v) await setDoc(ref, { kg: v, geaendert: serverTimestamp() }); else await deleteDoc(ref);
+    // Vorbehalt bleibt beim Teamwechsel erhalten; neue Einträge je nach Schalter „Neue Einträge auf Vorbehalt“
+    const vb = KG[id] ? VB.has(String(id)) : NEU_VB();
+    if (v) await setDoc(ref, { kg: v, geaendert: serverTimestamp(), ...(vb ? { vorbehalt: true } : {}) }); else await deleteDoc(ref);
     $('#kg-' + id)?.classList.toggle('offen', !v);
     ok.textContent = 'gespeichert';
     setTimeout(() => { if (ok.textContent === 'gespeichert') ok.textContent = ''; }, 2000);
@@ -812,6 +881,7 @@ async function initFirebase(standText) {
     if (!user) return showLogin();
     // Coach auf der Admin-Seite: NICHT abmelden (sonst ist auch die Coach-Anmeldung weg), nur Admin-Login anbieten
     if (MODE === 'admin' && !IST_ADMIN(user.email)) return showLogin('Du bist als Coach angemeldet. Für den Admin-Bereich bitte das Admin-Passwort eingeben.');
+    ADMIN_USER = IST_ADMIN(user.email);
     $('#login').hidden = true; $('#app').hidden = false;
     $('#stand').innerHTML = `${esc(standText)}<button id="logout">Abmelden</button>`;
     $('#logout').addEventListener('click', () => auth.signOut(fb.authObj));
@@ -825,7 +895,9 @@ async function initFirebase(standText) {
       if (MODE === 'admin' && $('#imp-warn')) $('#imp-warn').innerHTML = `<div class="note">Manuelle Spiele können nicht geladen werden (${esc(err.code || err.message)}). Bitte die Firestore-Regeln aktualisieren.</div>`;
     });
     const unsubKg = fs.onSnapshot(fs.collection(fb.db, 'einteilung'), snap => {
-      KG = {}; snap.forEach(d => { KG[d.id] = d.data().kg; });
+      // Vorbehalt-Einträge nur für Admins; für Coaches gibt es dort (noch) kein Kampfgericht
+      KG = {}; VB = new Set();
+      snap.forEach(d => { const x = d.data(); if (x.vorbehalt && !ADMIN_USER) return; KG[d.id] = x.kg; if (x.vorbehalt) VB.add(d.id); });
       // Beim Bearbeiten nicht unter den Fingern neu zeichnen
       if (MODE === 'admin' && document.activeElement?.tagName === 'SELECT') return;
       update();
@@ -836,7 +908,7 @@ async function initFirebase(standText) {
       update();
     }, err => console.warn('Notizen nicht lesbar (Firestore-Regeln für „notizen“ ergänzen?):', err));
     fb.unsub = () => { unsubSpiele(); unsubKg(); unsubNotiz(); };
-    if (MODE === 'admin') { renderImport(); renderSelbstKg(); renderAnsetzungen(); renderPasswort(); }
+    if (MODE === 'admin') { renderImport(); renderSelbstKg(); renderAnsetzungen(); renderVorbehalt(); renderPasswort(); }
     if (!Object.keys(COACHES).length) loadCoaches();
     update();
   });

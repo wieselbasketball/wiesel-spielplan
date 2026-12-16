@@ -205,3 +205,16 @@ table.ans .bar { width:30%; } table.ans .bar span { display:block; height:8px; b
 .vb-zahl { color:#b45309; }
 .vb-neu { display:flex; align-items:center; gap:6px; margin-top:10px; font-size:13px; }
 @media print { .kg .vb-btn { display:none; } }
+
+/* Team-Mehrfachauswahl (Spiele / Kampfgericht) */
+.filters details.multi { position:relative; flex:1 1 180px; min-width:0; }
+.filters details.multi > summary { list-style:none; cursor:pointer; font-size:15px; padding:9px 30px 9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; position:relative; user-select:none; }
+.filters details.multi > summary::-webkit-details-marker { display:none; }
+.filters details.multi > summary::after { content:'▾'; position:absolute; right:10px; top:50%; transform:translateY(-50%); color:#777; }
+.filters details.multi[open] > summary::after { content:'▴'; }
+.filters details.multi.aktiv > summary { border-color:var(--red); color:var(--red); font-weight:600; }
+.multi-list { position:absolute; z-index:30; left:0; right:0; top:calc(100% + 4px); max-height:60vh; overflow:auto; background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.12); padding:4px 0; min-width:200px; }
+.multi-list label { display:flex; align-items:center; gap:9px; padding:8px 12px; font-size:15px; cursor:pointer; }
+.multi-list label:hover { background:#f7f7f7; }
+.multi-list .multi-alle { border-bottom:1px solid var(--line); font-weight:600; }
+.multi-list input { width:17px; height:17px; accent-color:var(--red); margin:0; }

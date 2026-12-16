@@ -30,7 +30,7 @@ const NEU_VB = () => { try { return localStorage.getItem('kgNeuVorbehalt') === '
 const vbFeld = () => NEU_VB() ? { vorbehalt: true } : {};
 // heim: 'alle' | Hallenname | '' (keine Heimspiele)
 // kg: '' = alle, '__offen' = ohne Kampfgericht, '__vb' = auf Vorbehalt (nur Admin), sonst Teamname (wer KG macht)
-const state = { heim: 'alle', team: '', kg: '', auswaerts: false, ansicht: localStorage.getItem('ansicht') === 'hallen' ? 'hallen' : 'zeitlich' };
+const state = { heim: 'alle', team: new Set(), kg: new Set(), auswaerts: false, ansicht: localStorage.getItem('ansicht') === 'hallen' ? 'hallen' : 'zeitlich' };
 
 // ---------- Daten ----------
 // Teamname aus dem Control Panel (cpName); nur als Notlösung aus DBB-Daten gebaut
@@ -173,10 +173,26 @@ function card(s) {
   </div>`;
 }
 
+// offene Auswahllisten merken, weil die Filter bei jeder Änderung neu gezeichnet werden
+const MULTI_OFFEN = new Set();
+// Klick außerhalb schließt die Liste
+document.addEventListener('click', e => {
+  document.querySelectorAll('details.multi[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; });
+});
 function renderFilters() {
   const halls = HALLEN.map(([v, t]) => `<label class="chip${v === 'alle' ? ' chip-alle' : ''}"><input type="checkbox" data-halle="${esc(v)}"${state.heim === v ? ' checked' : ''}> ${t}</label>`).join('');
-  const teamSel = `<select id="f-team"><option value="">Spiele: alle Teams</option>${TEAMS.map(t => `<option${t === state.team ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-  const kgSel = fb ? `<select id="f-kg"><option value="">Kampfgericht: alle</option><option value="__offen"${state.kg === '__offen' ? ' selected' : ''}>Kampfgericht: noch offen</option>${ADMIN_USER ? `<option value="__vb"${state.kg === '__vb' ? ' selected' : ''}>Kampfgericht: auf Vorbehalt</option>` : ''}${TEAMS.map(t => `<option value="${esc(t)}"${t === state.kg ? ' selected' : ''}>Kampfgericht: ${esc(t)}</option>`).join('')}</select>` : '';
+  // Mehrfachauswahl: aufklappbare Liste mit Haken; leer = alle
+  const multi = (id, titel, alle, opts, sel) => {
+    const n = sel.size, erst = opts.find(([v]) => sel.has(v));
+    const sum = !n ? alle : n === 1 ? `${titel}: ${esc(erst ? erst[1] : '')}` : `${titel}: ${n} ausgewählt`;
+    return `<details class="multi${n ? ' aktiv' : ''}" id="${id}"${MULTI_OFFEN.has(id) ? ' open' : ''}><summary>${sum}</summary><div class="multi-list">
+      <label class="multi-alle"><input type="checkbox" data-multi-alle${!n ? ' checked' : ''}> ${alle}</label>
+      ${opts.map(([v, t]) => `<label><input type="checkbox" value="${esc(v)}"${sel.has(v) ? ' checked' : ''}> ${esc(t)}</label>`).join('')}
+    </div></details>`;
+  };
+  const teamSel = multi('f-team', 'Spiele', 'Spiele: alle Teams', TEAMS.map(t => [t, t]), state.team);
+  const kgSel = fb ? multi('f-kg', 'Kampfgericht', 'Kampfgericht: alle',
+    [['__offen', 'noch offen'], ...(ADMIN_USER ? [['__vb', 'auf Vorbehalt']] : []), ...TEAMS.map(t => [t, t])], state.kg) : '';
   const aus = `<label class="chip away-chip"><input type="checkbox" id="f-aus"${state.auswaerts ? ' checked' : ''}> Auswärtsspiele</label>`;
   const ansicht = `<div class="ansicht" role="group" aria-label="Ansicht">${[['zeitlich', 'Zeitlich'], ['hallen', 'Nach Hallen']].map(([v, t]) =>
     `<button type="button" data-ansicht="${v}" aria-pressed="${state.ansicht === v}">${t}</button>`).join('')}</div>`;
@@ -193,9 +209,17 @@ function renderFilters() {
     state.heim = cb.checked ? v : (v === 'alle' ? '' : 'alle');
     update();
   }));
-  $('#f-team').addEventListener('change', e => { state.team = e.target.value; update(); });
+  [['#f-team', state.team], ['#f-kg', state.kg]].forEach(([id, set]) => {
+    const d = $(id); if (!d) return;
+    d.addEventListener('toggle', () => { d.open ? MULTI_OFFEN.add(d.id) : MULTI_OFFEN.delete(d.id); });
+    d.addEventListener('change', e => {
+      const cb = e.target;
+      if (cb.hasAttribute('data-multi-alle')) set.clear();
+      else cb.checked ? set.add(cb.value) : set.delete(cb.value);
+      update();
+    });
+  });
   $('#f-aus').addEventListener('change', e => { state.auswaerts = e.target.checked; update(); });
-  $('#f-kg')?.addEventListener('change', e => { state.kg = e.target.value; update(); });
 }
 
 function update() {
@@ -261,9 +285,9 @@ function renderList() {
   // Hallenfilter gilt für Heimspiele; Auswärtsspiele kommen per Haken dazu
   const list = AKTUELL = SPIELE.filter(s =>
     (s.heimspiel ? (heimSel === 'alle' || s.halle === heimSel) : ausSel) &&
-    (!state.team || s.label === state.team) &&
+    (!state.team.size || state.team.has(s.label)) &&
     // Kampfgericht-Filter betrifft nur Heimspiele
-    (!state.kg || (s.heimspiel && (state.kg === '__offen' ? !KG[s.id] : state.kg === '__vb' ? VB.has(String(s.id)) : KG[s.id] === state.kg))));
+    (!state.kg.size || (s.heimspiel && ((state.kg.has('__offen') && !KG[s.id]) || (state.kg.has('__vb') && VB.has(String(s.id))) || (!!KG[s.id] && state.kg.has(KG[s.id]))))));
   const heim = list.filter(s => s.heimspiel), aus = list.length - heim.length;
   const offenCount = fb ? heim.filter(s => !KG[s.id]).length : 0;
   const vbCount = ADMIN_USER ? heim.filter(s => VB.has(String(s.id))).length : 0;

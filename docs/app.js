@@ -30,7 +30,8 @@ const NEU_VB = () => { try { return localStorage.getItem('kgNeuVorbehalt') === '
 const vbFeld = () => NEU_VB() ? { vorbehalt: true } : {};
 // heim: 'alle' | Hallenname | '' (keine Heimspiele)
 // kg: '' = alle, '__offen' = ohne Kampfgericht, '__vb' = auf Vorbehalt (nur Admin), sonst Teamname (wer KG macht)
-const state = { heim: 'alle', team: '', kg: '', auswaerts: false, ansicht: localStorage.getItem('ansicht') === 'hallen' ? 'hallen' : 'zeitlich' };
+// teams: gewählte Teams (leer = alle); mehrere gleichzeitig, um Überschneidungen zu sehen
+const state = { heim: 'alle', teams: new Set(), kg: '', auswaerts: false, ansicht: localStorage.getItem('ansicht') === 'hallen' ? 'hallen' : 'zeitlich' };
 
 // ---------- Daten ----------
 // Teamname aus dem Control Panel (cpName); nur als Notlösung aus DBB-Daten gebaut
@@ -150,6 +151,10 @@ function notizEvents() {
   });
 }
 
+// Überschneidung mit Spielen anderer gewählter Teams (Spiel-ID -> ['Herren 2 18:00', …])
+let UEBER = new Map();
+const UEBER_MIN = 120;
+const ueberHtml = s => UEBER.has(s.id) ? `<div class="ueber">⚠ Überschneidung mit ${esc(UEBER.get(s.id).join(', '))}</div>` : '';
 // Halle am Spiel (Ansicht „Zeitlich“ – dort gibt es keine Hallen-Überschriften)
 const hallenTag = s => { const m = maps(s), h = offen(s.halle) ? 'Halle offen' : s.halle;
   return `<span class="hallen-tag">${m ? `<a href="${m}" target="_blank" rel="noopener">${esc(h)}</a>` : esc(h)}</span>`; };
@@ -161,6 +166,7 @@ function card(s) {
     <div class="time">${esc(zeit(s))}</div>
     <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}</div>
     <div class="meta">${esc(s.liga)}${s.liga ? ' · ' : ''}${halle}${manTag(s)}</div>
+    ${ueberHtml(s)}
     ${notizHtml(s)}
   </div>`;
   }
@@ -168,14 +174,26 @@ function card(s) {
     <div class="time">${esc(zeit(s))}</div>
     <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}</div>
     <div class="meta">${state.ansicht === 'zeitlich' ? hallenTag(s) : ''}${esc(s.liga)}${manTag(s)}${srLink(s)}</div>
+    ${ueberHtml(s)}
     ${kgHtml(s)}
     ${notizHtml(s)}
   </div>`;
 }
 
+// Team-Auswahl bleibt beim Neuzeichnen offen (Haken setzen zeichnet die Filter neu)
+let TEAM_OFFEN = false, TEAM_SCROLL = 0;
+document.addEventListener('click', e => {
+  const tm = document.getElementById('f-team');
+  if (tm?.open && e.target.isConnected && !tm.contains(e.target)) { tm.open = false; TEAM_OFFEN = false; }
+});
 function renderFilters() {
   const halls = HALLEN.map(([v, t]) => `<label class="chip${v === 'alle' ? ' chip-alle' : ''}"><input type="checkbox" data-halle="${esc(v)}"${state.heim === v ? ' checked' : ''}> ${t}</label>`).join('');
-  const teamSel = `<select id="f-team"><option value="">Spiele: alle Teams</option>${TEAMS.map(t => `<option${t === state.team ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  // Teams: Mehrfachauswahl als aufklappbare Liste mit Haken
+  const gew = TEAMS.filter(t => state.teams.has(t));
+  const teamTxt = !gew.length ? 'Spiele: alle Teams' : gew.length <= 2 ? 'Spiele: ' + gew.join(', ') : `Spiele: ${gew.length} Teams`;
+  const teamSel = `<details class="multi" id="f-team"${TEAM_OFFEN ? ' open' : ''}><summary>${esc(teamTxt)}</summary><div class="multi-list">
+    <div class="multi-btns"><button type="button" data-tm-alle>alle Teams</button>${gew.length ? '<button type="button" data-tm-fertig>fertig</button>' : ''}</div>
+    ${TEAMS.map(t => `<label><input type="checkbox" value="${esc(t)}"${state.teams.has(t) ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</div></details>`;
   const kgSel = fb ? `<select id="f-kg"><option value="">Kampfgericht: alle</option><option value="__offen"${state.kg === '__offen' ? ' selected' : ''}>Kampfgericht: noch offen</option>${ADMIN_USER ? `<option value="__vb"${state.kg === '__vb' ? ' selected' : ''}>Kampfgericht: auf Vorbehalt</option>` : ''}${TEAMS.map(t => `<option value="${esc(t)}"${t === state.kg ? ' selected' : ''}>Kampfgericht: ${esc(t)}</option>`).join('')}</select>` : '';
   const aus = `<label class="chip away-chip"><input type="checkbox" id="f-aus"${state.auswaerts ? ' checked' : ''}> Auswärtsspiele</label>`;
   const ansicht = `<div class="ansicht" role="group" aria-label="Ansicht">${[['zeitlich', 'Zeitlich'], ['hallen', 'Nach Hallen']].map(([v, t]) =>
@@ -193,7 +211,15 @@ function renderFilters() {
     state.heim = cb.checked ? v : (v === 'alle' ? '' : 'alle');
     update();
   }));
-  $('#f-team').addEventListener('change', e => { state.team = e.target.value; update(); });
+  const tm = $('#f-team'), lst = tm.querySelector('.multi-list');
+  if (TEAM_SCROLL) lst.scrollTop = TEAM_SCROLL;
+  tm.addEventListener('toggle', () => { TEAM_OFFEN = tm.open; });
+  tm.querySelectorAll('input').forEach(cb => cb.addEventListener('change', () => {
+    if (cb.checked) state.teams.add(cb.value); else state.teams.delete(cb.value);
+    TEAM_SCROLL = lst.scrollTop; update();
+  }));
+  tm.querySelector('[data-tm-alle]').addEventListener('click', () => { state.teams.clear(); TEAM_SCROLL = 0; update(); });
+  tm.querySelector('[data-tm-fertig]')?.addEventListener('click', () => { TEAM_OFFEN = false; tm.open = false; });
   $('#f-aus').addEventListener('change', e => { state.auswaerts = e.target.checked; update(); });
   $('#f-kg')?.addEventListener('change', e => { state.kg = e.target.value; update(); });
 }
@@ -261,16 +287,28 @@ function renderList() {
   // Hallenfilter gilt für Heimspiele; Auswärtsspiele kommen per Haken dazu
   const list = AKTUELL = SPIELE.filter(s =>
     (s.heimspiel ? (heimSel === 'alle' || s.halle === heimSel) : ausSel) &&
-    (!state.team || s.label === state.team) &&
+    (!state.teams.size || state.teams.has(s.label)) &&
     // Kampfgericht-Filter betrifft nur Heimspiele
     (!state.kg || (s.heimspiel && (state.kg === '__offen' ? !KG[s.id] : state.kg === '__vb' ? VB.has(String(s.id)) : KG[s.id] === state.kg))));
+  // Überschneidungen: bei mehreren gewählten Teams Spiele am selben Tag, die weniger als 2 Stunden auseinander beginnen
+  UEBER = new Map();
+  if (state.teams.size > 1) {
+    const min = s => { const m = /^(\d\d):(\d\d)$/.exec(zeit(s)); return m ? +m[1] * 60 + +m[2] : null; };
+    const aktiv = list.filter(s => !s.abgesagt && !s.verzicht && min(s) !== null);
+    for (const a of aktiv) for (const b of aktiv)
+      if (a !== b && a.label !== b.label && a.datum === b.datum && Math.abs(min(a) - min(b)) < UEBER_MIN) {
+        if (!UEBER.has(a.id)) UEBER.set(a.id, []);
+        UEBER.get(a.id).push(`${b.label} ${b.zeit}`);
+      }
+  }
   const heim = list.filter(s => s.heimspiel), aus = list.length - heim.length;
   const offenCount = fb ? heim.filter(s => !KG[s.id]).length : 0;
   const vbCount = ADMIN_USER ? heim.filter(s => VB.has(String(s.id))).length : 0;
   const zaehler = [
     heimSel && `${heim.length} Heimspiel${heim.length === 1 ? '' : 'e'}`,
     ausSel && `${aus} Auswärtsspiel${aus === 1 ? '' : 'e'}`,
-    fb && heimSel && `${offenCount} ohne KG`, vbCount && `${vbCount} auf Vorbehalt`].filter(Boolean).join(' · ');
+    fb && heimSel && `${offenCount} ohne KG`, vbCount && `${vbCount} auf Vorbehalt`,
+    UEBER.size && `${UEBER.size} Spiele überschneiden sich`].filter(Boolean).join(' · ');
   $('#count').innerHTML = `<span>${esc(zaehler)}</span>` + (list.length
     ? `<span class="export"><button id="ex-csv" type="button">Excel</button><button id="ex-print" type="button">Drucken / PDF</button></span>` : '');
   $('#ex-csv')?.addEventListener('click', exportCsv);

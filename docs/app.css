@@ -205,3 +205,19 @@ table.ans .bar { width:30%; } table.ans .bar span { display:block; height:8px; b
 .vb-zahl { color:#b45309; }
 .vb-neu { display:flex; align-items:center; gap:6px; margin-top:10px; font-size:13px; }
 @media print { .kg .vb-btn { display:none; } }
+/* Team-Mehrfachauswahl (aufklappbare Liste mit Haken) */
+.multi { position:relative; flex:1 1 180px; min-width:0; }
+.multi summary { list-style:none; font-size:15px; padding:9px 30px 9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; position:relative; }
+.multi summary::-webkit-details-marker { display:none; }
+.multi summary::after { content:'▾'; position:absolute; right:11px; top:50%; transform:translateY(-50%); color:var(--muted); }
+.multi[open] summary { border-color:var(--black); }
+.multi-list { position:absolute; z-index:6; left:0; right:0; top:calc(100% + 4px); background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.14); max-height:min(60vh, 420px); overflow:auto; padding:4px 0; }
+.multi-list label { display:flex; align-items:center; gap:10px; padding:0 12px; min-height:44px; font-size:15px; cursor:pointer; }
+.multi-list label:has(input:checked) { font-weight:600; }
+.multi-list input { accent-color:var(--red); width:18px; height:18px; margin:0; }
+.multi-btns { display:flex; gap:6px; padding:6px 8px; border-bottom:1px solid var(--line); position:sticky; top:-4px; background:#fff; }
+.multi-btns button { font:inherit; font-size:14px; font-weight:600; flex:1; min-height:40px; background:#fff; border:1px solid var(--line); border-radius:6px; cursor:pointer; }
+.multi-btns [data-tm-fertig] { background:var(--red); border-color:var(--red); color:#fff; }
+/* Überschneidung mit einem anderen gewählten Team */
+.ueber { grid-column:2; font-size:13px; font-weight:600; color:#9a3412; background:#fff1e6; border-radius:5px; padding:2px 7px; justify-self:start; }
+.card:has(.ueber) { box-shadow:inset 0 0 0 2px #fdba74; }

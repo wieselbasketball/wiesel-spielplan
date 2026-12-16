@@ -218,3 +218,7 @@ table.ans .bar { width:30%; } table.ans .bar span { display:block; height:8px; b
 .multi-list label:hover { background:#f7f7f7; }
 .multi-list .multi-alle { border-bottom:1px solid var(--line); font-weight:600; }
 .multi-list input { width:17px; height:17px; accent-color:var(--red); margin:0; }
+
+/* Coach des spielenden Teams (Coach/Admin) */
+.meta .team-coach { display:block; margin-top:2px; color:var(--black); font-size:12.5px; overflow-wrap:anywhere; }
+.card.away .meta .team-coach { color:#555; }

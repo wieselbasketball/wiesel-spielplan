@@ -97,6 +97,8 @@ function kgHtml(s) {
   else if (alt) opts[opts.findIndex(o => o.includes(' selected>'))] = altOpt;
   return `<div class="${cls}" id="kg-${s.id}"><b>Kampfgericht</b><select data-id="${s.id}">${opts.join('')}</select>${vbHtml}${coachHtml(v)}<span class="saved" id="ok-${s.id}"></span></div>`;
 }
+// Coach des spielenden Teams (nur Coach/Admin), steht unter dem Spiel
+const teamCoach = s => MODE !== 'public' && COACHES[s.label] ? `<span class="team-coach">Coach ${esc(s.label)}: ${esc(COACHES[s.label])}</span>` : '';
 const coachHtml = team => team && COACHES[team] ? `<span class="coach">Coach: ${esc(COACHES[team])}</span>` : '';
 
 // Trainer je Team aus dem Control Panel laden (nur Coach/Admin; Fehler = einfach ohne Namen)
@@ -160,14 +162,14 @@ function card(s) {
     return `<div class="card away${s.abgesagt ? ' abgesagt' : ''}">
     <div class="time">${esc(zeit(s))}</div>
     <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}</div>
-    <div class="meta">${esc(s.liga)}${s.liga ? ' · ' : ''}${halle}${manTag(s)}</div>
+    <div class="meta">${esc(s.liga)}${s.liga ? ' · ' : ''}${halle}${manTag(s)}${teamCoach(s)}</div>
     ${notizHtml(s)}
   </div>`;
   }
   return `<div class="card${s.abgesagt ? ' abgesagt' : ''}">
     <div class="time">${esc(zeit(s))}</div>
     <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}</div>
-    <div class="meta">${state.ansicht === 'zeitlich' ? hallenTag(s) : ''}${esc(s.liga)}${manTag(s)}${srLink(s)}</div>
+    <div class="meta">${state.ansicht === 'zeitlich' ? hallenTag(s) : ''}${esc(s.liga)}${manTag(s)}${srLink(s)}${teamCoach(s)}</div>
     ${kgHtml(s)}
     ${notizHtml(s)}
   </div>`;
@@ -349,11 +351,11 @@ function renderList() {
 // ---------- Export ----------
 // Exportiert genau die gerade gefilterte Liste
 function exportCsv() {
-  const kopf = ['Datum', 'Tag', 'Uhrzeit', 'Team', 'Heim', 'Gast', 'Heim/Auswärts', 'Liga', 'Halle', 'Adresse', 'Kampfgericht', 'KG-Coach', 'Status'];
+  const kopf = ['Datum', 'Tag', 'Uhrzeit', 'Team', 'Team-Coach', 'Heim', 'Gast', 'Heim/Auswärts', 'Liga', 'Halle', 'Adresse', 'Kampfgericht', 'KG-Coach', 'Status'];
   const zelle = v => { const t = String(v ?? ''); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const zeilen = AKTUELL.map(s => {
     const dt = new Date(s.datum + 'T12:00:00');
-    return [dt.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }), TAGE[dt.getDay()], zeit(s), s.label, s.heim, s.gast,
+    return [dt.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }), TAGE[dt.getDay()], zeit(s), s.label, COACHES[s.label] || '', s.heim, s.gast,
       s.heimspiel ? 'Heim' : 'Auswärts', s.liga, offen(s.halle) ? 'offen' : s.halle, offen(s.halle) ? '' : s.adresse,
       s.heimspiel && fb ? (KG[s.id] ? KG[s.id] + (VB.has(String(s.id)) ? ' (Vorbehalt)' : '') : 'offen') : '', s.heimspiel && fb ? (COACHES[KG[s.id]] || '') : '', s.abgesagt ? 'abgesagt' : ''];
   });

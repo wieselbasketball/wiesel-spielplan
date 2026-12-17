@@ -601,7 +601,7 @@ const ORGA_STANDARD = {
   anrede: 'Liebe Coaches,\n\nEs folgt die Orgamail für das kommende Wochenende.',
   hallen: {
     'Wiesenstraße': '{hallendienst}\n\nAchtet beim Aufbau auf die Anleitung aus der Coaches-Cloud!\n\nBitte beachtet wie immer eure KG-Ansetzungen.',
-    'Putbusser Straße': '',
+    'Putbusser Straße': '{hallendienst}\n\nAchtet beim Aufbau auf die Anleitung aus der Coaches-Cloud!\n\nBitte beachtet wie immer eure KG-Ansetzungen.',
   },
   schluss: 'Viel Spaß und Erfolg euch allen!\n\nFreundlicher Gruß,\n\nSamuel',
 };

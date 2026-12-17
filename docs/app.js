@@ -593,6 +593,140 @@ function zeigeVorschau(res, name) {
   });
 }
 
+// ---------- Orgamail-Generator (nur Admin) ----------
+// Baut die wöchentliche Orgamail an die Coaches für eine Woche (Mo–So) aus Spielplan + Kampfgerichten.
+// Vorlage (Anrede, Hallen-Hinweise, Schluss) liegt in Firestore „notizen/_orgamail“ (nur Admin), sonst Standard.
+// Platzhalter in den Hallen-Hinweisen: {hallendienst} = wer auf- und abschließt (erstes bzw. letztes Heimteam des Tages).
+const ORGA_STANDARD = {
+  anrede: 'Liebe Coaches,\n\nEs folgt die Orgamail für das kommende Wochenende.',
+  hallen: {
+    'Wiesenstraße': '{hallendienst}\n\nAchtet beim Aufbau auf die Anleitung aus der Coaches-Cloud!\n\nDie Schlüsselübergaben sind alle klar.\n\nBitte beachtet wie immer eure KG-Ansetzungen.',
+    'Putbusser Straße': '',
+  },
+  schluss: 'Viel Spaß und Erfolg euch allen!\n\nFreundlicher Gruß,\n\nSamuel',
+};
+let ORGA_MO = null; // Montag der gewählten Woche (YYYY-MM-DD)
+const orgaVorlage = () => { try { const v = JSON.parse(NOTIZ._orgamail || 'null'); return v ? { ...ORGA_STANDARD, ...v, hallen: { ...ORGA_STANDARD.hallen, ...(v.hallen || {}) } } : ORGA_STANDARD; } catch { return ORGA_STANDARD; } };
+const isoTag = d => d.toLocaleDateString('sv-SE');
+const plusTage = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoTag(d); };
+// Standard: Woche des nächsten Sonntags ab heute (So zählt noch zum laufenden Wochenende)
+function orgaStartMontag() { const d = new Date(heute + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoTag(d); }
+const WOTAG_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const datumDE = s => { const [y, m, d] = s.datum.split('-'); return `${d}.${m}.${y}${zeit(s) === 'offen' ? '' : ' ' + s.zeit}`; };
+const kgText = s => !KG[s.id] ? 'offen' : VB.has(String(s.id)) ? 'offen' : KG[s.id];
+
+function orgaDaten() {
+  const bis = plusTage(ORGA_MO, 6);
+  const woche = ALLE.filter(s => s.datum >= ORGA_MO && s.datum <= bis && !s.abgesagt && !s.verzicht)
+    .sort((a, b) => a.datum.localeCompare(b.datum) || zeit(a).localeCompare(zeit(b)));
+  const heim = {}, reihen = ['Wiesenstraße', 'Putbusser Straße'];
+  for (const s of woche.filter(s => s.heimspiel)) { const h = offen(s.halle) ? 'Halle offen' : s.halle; (heim[h] = heim[h] || []).push(s); }
+  const hallen = [...reihen.filter(h => heim[h]), ...Object.keys(heim).filter(h => !reihen.includes(h)).sort()];
+  return { bis, heim, hallen, aus: woche.filter(s => !s.heimspiel) };
+}
+function hallendienst(spiele) {
+  const tage = [...new Set(spiele.map(s => s.datum))], z = [];
+  for (const t of tage) {
+    const sp = spiele.filter(s => s.datum === t), wt = WOTAG_LANG[new Date(t + 'T12:00:00').getDay()];
+    const erst = sp[0].label, letzt = sp[sp.length - 1].label;
+    if (erst === letzt) z.push(`Die ${erst} schließt die Halle am ${wt} auf, baut und schließt dann nach ihrem Spiel ab.`);
+    else z.push(`Die ${erst} baut und schließt die Halle am ${wt} auf.`, `Die ${letzt} schließt die Halle am ${wt} ab.`);
+  }
+  return z.join('\n\n');
+}
+function orgaTabelle(kopf, zeilen) {
+  const td = 'style="border:1px solid #999;padding:3px 6px;text-align:left;vertical-align:top"';
+  return {
+    html: `<table style="border-collapse:collapse;font-size:13px"><tr>${kopf.map(k => `<th ${td}>${esc(k)}</th>`).join('')}</tr>${zeilen.map(r => `<tr>${r.map(c => `<td ${td}>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`,
+    text: [kopf, ...zeilen].map(r => r.join('\t')).join('\n'),
+  };
+}
+const absatzHtml = t => t.trim() ? t.trim().split(/\n\s*\n/).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('') : '';
+function orgaBauen() {
+  const d = orgaDaten(), teile = [];
+  const feld = id => ($('#' + id)?.value ?? '');
+  teile.push({ t: feld('om-anrede') });
+  for (const h of d.hallen) {
+    teile.push({ t: `Heimspiele in der ${h}:` });
+    teile.push({ tab: orgaTabelle(['Datum', 'Halle', 'Nr.', 'Liga', 'Heim', 'Gast', 'Kampfgericht'],
+      d.heim[h].map(s => [datumDE(s), offen(s.halle) ? 'offen' : s.halle, s.spielNr ?? '', s.liga || '', s.heim, s.gast, kgText(s)])) });
+    teile.push({ t: feld('om-h-' + h) });
+  }
+  if (d.aus.length) {
+    teile.push({ t: 'Auswärtsspiele:' });
+    teile.push({ tab: orgaTabelle(['Datum', 'Halle', 'Nr.', 'Liga', 'Heim', 'Gast'],
+      d.aus.map(s => [datumDE(s), offen(s.halle) ? 'offen' : s.halle, s.spielNr ?? '', s.liga || '', s.heim, s.gast])) });
+  }
+  teile.push({ t: feld('om-schluss') });
+  const html = teile.map(x => x.tab ? x.tab.html : absatzHtml(x.t)).join('');
+  const text = teile.map(x => x.tab ? x.tab.text : x.t.trim()).filter(Boolean).join('\n\n\n');
+  return { html: `<div style="font-family:Arial,sans-serif;font-size:14px">${html}</div>`, text, d };
+}
+function orgaVorschau() {
+  const { html, d } = orgaBauen();
+  $('#om-vorschau').innerHTML = html;
+  const offenN = Object.values(d.heim).flat().filter(s => !KG[s.id]).length, vbN = Object.values(d.heim).flat().filter(s => KG[s.id] && VB.has(String(s.id))).length;
+  $('#om-warn').textContent = [offenN ? `${offenN} Heimspiel${offenN === 1 ? '' : 'e'} ohne Kampfgericht` : '', vbN ? `${vbN} Kampfgericht${vbN === 1 ? '' : 'e'} auf Vorbehalt (in der Mail als „offen“)` : ''].filter(Boolean).join(' · ');
+}
+function orgaFelder() {
+  const v = orgaVorlage(), d = orgaDaten();
+  const von = new Date(ORGA_MO + 'T12:00:00'), bis = new Date(d.bis + 'T12:00:00');
+  $('#om-woche').textContent = `Woche ${von.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} – ${bis.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+  $('#om-felder').innerHTML = `<label class="wide">Anrede und Einleitung<textarea id="om-anrede" rows="3">${esc(v.anrede)}</textarea></label>
+    ${d.hallen.map(h => `<label class="wide">Hinweise ${esc(h)} <span class="small">(unter der Tabelle)</span><textarea id="om-h-${esc(h)}" data-halle="${esc(h)}" rows="6">${esc((v.hallen[h] ?? '').replace('{hallendienst}', hallendienst(d.heim[h])))}</textarea></label>`).join('')}
+    ${d.hallen.length ? '' : '<p class="wide small">In dieser Woche gibt es keine Heimspiele.</p>'}
+    <label class="wide">Schluss und Gruß<textarea id="om-schluss" rows="4">${esc(v.schluss)}</textarea></label>`;
+  $('#om-felder').querySelectorAll('textarea').forEach(t => t.addEventListener('input', orgaVorschau));
+  orgaVorschau();
+}
+function renderOrgamail() {
+  if ($('#om-box')) return;
+  const box = document.createElement('details');
+  box.id = 'om-box'; box.className = 'imp';
+  box.innerHTML = `<summary>✉️ Orgamail erstellen</summary>
+    <div>
+      <div class="om-nav"><button type="button" id="om-zurueck" aria-label="Woche zurück">◀</button><b id="om-woche"></b><button type="button" id="om-vor" aria-label="Woche vor">▶</button></div>
+      <p class="small">Tabellen kommen aus dem Spielplan, Kampfgerichte aus der Einteilung. Wer auf- und abschließt, ist vorausgefüllt (erstes bzw. letztes Heimteam des Tages) – bitte prüfen. Texte hier ändern, dann kopieren und in die Mail einfügen.</p>
+      <div class="imp-form" id="om-felder"></div>
+      <div class="imp-actions"><button type="button" class="primary" id="om-kopieren">Mail kopieren</button><button type="button" id="om-speichern">Texte als Vorlage speichern</button><span class="imp-msg" id="om-msg"></span></div>
+      <p class="om-warn" id="om-warn"></p>
+      <div class="om-vorschau" id="om-vorschau"></div>
+    </div>`;
+  const vor = $('#vb-box') || $('#ans-box') || $('#skg-box') || $('#pw-box');
+  vor ? $('#note').insertBefore(box, vor) : $('#note').appendChild(box);
+  ORGA_MO = orgaStartMontag();
+  box.addEventListener('toggle', () => { if (box.open) orgaFelder(); });
+  $('#om-zurueck').addEventListener('click', () => { ORGA_MO = plusTage(ORGA_MO, -7); orgaFelder(); });
+  $('#om-vor').addEventListener('click', () => { ORGA_MO = plusTage(ORGA_MO, 7); orgaFelder(); });
+  $('#om-kopieren').addEventListener('click', async () => {
+    const { html, text } = orgaBauen(), msg = $('#om-msg');
+    try {
+      if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
+      else await navigator.clipboard.writeText(text);
+      msg.className = 'imp-msg'; msg.textContent = 'Kopiert – jetzt in die Mail einfügen.';
+    } catch (e) {
+      // Fallback: Vorschau markieren, dann Strg+C
+      const r = document.createRange(); r.selectNodeContents($('#om-vorschau')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      msg.className = 'imp-msg err'; msg.textContent = 'Automatisch kopieren ging nicht – Vorschau ist markiert, bitte Strg+C drücken.';
+    }
+  });
+  $('#om-speichern').addEventListener('click', async () => {
+    const msg = $('#om-msg'), d = orgaDaten(), alt = orgaVorlage();
+    const hallen = { ...alt.hallen };
+    // Hallendienst-Zeilen wieder durch den Platzhalter ersetzen, damit sie jede Woche neu berechnet werden
+    $('#om-felder').querySelectorAll('textarea[data-halle]').forEach(t => {
+      const h = t.dataset.halle, dienst = hallendienst(d.heim[h]);
+      hallen[h] = dienst && t.value.includes(dienst) ? t.value.replace(dienst, '{hallendienst}') : t.value;
+    });
+    const v = { anrede: $('#om-anrede').value, schluss: $('#om-schluss').value, hallen };
+    try {
+      const { doc, setDoc, serverTimestamp } = fb.fs;
+      await setDoc(doc(fb.db, 'notizen', '_orgamail'), { text: JSON.stringify(v), geaendert: serverTimestamp() });
+      msg.className = 'imp-msg'; msg.textContent = 'Vorlage gespeichert (gilt für alle Admins).';
+    } catch (err) { console.error(err); msg.className = 'imp-msg err'; msg.textContent = `Fehler beim Speichern (${err?.code || err?.message || 'unbekannt'}).`; }
+  });
+}
+
 // ---------- Passwörter ändern (nur Admin) ----------
 // ---------- Ansetzungen: wie oft macht jedes Team Kampfgericht? (für eine faire Verteilung) ----------
 function renderAnsetzungen() {
@@ -934,7 +1068,7 @@ async function initFirebase(standText) {
       update();
     }, err => console.warn('Notizen nicht lesbar (Firestore-Regeln für „notizen“ ergänzen?):', err));
     fb.unsub = () => { unsubSpiele(); unsubKg(); unsubNotiz(); };
-    if (MODE === 'admin') { renderImport(); renderSelbstKg(); renderAnsetzungen(); renderVorbehalt(); renderPasswort(); }
+    if (MODE === 'admin') { renderImport(); renderSelbstKg(); renderAnsetzungen(); renderVorbehalt(); renderOrgamail(); renderPasswort(); }
     if (!Object.keys(COACHES).length) loadCoaches();
     update();
   });

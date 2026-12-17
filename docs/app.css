@@ -222,3 +222,14 @@ table.ans .bar { width:30%; } table.ans .bar span { display:block; height:8px; b
 /* Coach des spielenden Teams (Coach/Admin) */
 .meta .team-coach { display:block; margin-top:2px; color:var(--black); font-size:12.5px; overflow-wrap:anywhere; }
 .card.away .meta .team-coach { color:#555; }
+
+/* Orgamail-Generator */
+.om-nav { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+.om-nav b { font-family:'Barlow Condensed',sans-serif; font-size:18px; }
+.om-nav button { font:inherit; padding:4px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+#om-felder textarea { font:inherit; font-size:14px; width:100%; padding:8px; border:1px solid var(--line); border-radius:6px; resize:vertical; }
+.om-warn { color:var(--red); font-weight:600; font-size:14px; margin:6px 0; }
+.om-warn:empty { display:none; }
+.om-vorschau { border:1px dashed var(--line); border-radius:8px; padding:10px 12px; background:#fafafa; overflow-x:auto; }
+.om-vorschau p { margin:0 0 10px; }
+.om-vorschau table { margin:0 0 12px; background:#fff; }

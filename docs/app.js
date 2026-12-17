@@ -816,6 +816,56 @@ function zeichneBild(titel, unter, spalten) {
   ctx.textAlign = 'right'; ctx.fillStyle = '#C8102E'; ctx.fillText('GEMEINSAM. STARK.', BW - PAD, H - 50); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   return c;
 }
+// Putbusser (Minis): feste Slots 09:00 und 11:00 mit je zwei Spielen parallel; freie Plätze grau; ohne KG
+function zeichnePutbusser(titel, unter, tage) {
+  const W = 1080, PAD = 56, F = BILD_F, ZX = PAD, GX = PAD + 150, GAP = 20, CW = (W - GX - PAD - GAP) / 2, RH = 170, SK = 100;
+  const slotsVon = sp => { const z = [...new Set(['09:00', '11:00', ...sp.map(s => zeit(s))])].sort(); return z.map(t => Object.assign(sp.filter(s => zeit(s) === t), { t })); };
+  const hoehe = t => slotsVon(t.spiele).reduce((n, sl) => n + Math.max(1, Math.ceil(sl.length / 2)) * (RH + 20) + 20, 0);
+  const H = 260 + 40 + SK + 40 + Math.max(...tage.map(hoehe)) + 40 + 100;
+  const c = document.createElement('canvas'); c.width = W * tage.length; c.height = H;
+  const ctx = c.getContext('2d'), BW = c.width;
+  ctx.fillStyle = '#f4f4f4'; ctx.fillRect(0, 0, BW, H);
+  ctx.fillStyle = '#111'; ctx.fillRect(0, 0, BW, 250); ctx.fillStyle = '#2563EB'; ctx.fillRect(0, 250, BW, 10);
+  ctx.font = F(800, 38); ctx.fillStyle = '#fff'; ctx.fillText('WEDDINGER', PAD, 82);
+  const ww = ctx.measureText('WEDDINGER ').width; ctx.fillStyle = '#C8102E'; ctx.fillText('WIESEL · COACH-INFO', PAD + ww, 82);
+  ctx.font = F(800, 92); ctx.fillStyle = '#fff'; ctx.fillText(bildText(ctx, titel.toUpperCase(), BW - 2 * PAD), PAD, 175);
+  ctx.font = F(600, 36, 'Barlow'); ctx.fillStyle = '#bbb'; ctx.fillText(unter, PAD, 225);
+  tage.forEach((t, i) => {
+    const x0 = i * W; let y = 300;
+    rundRect(ctx, x0 + PAD, y, W - 2 * PAD, SK, 16, '#111');
+    ctx.font = F(800, 52); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(t.kopf.toUpperCase(), x0 + PAD + 30, y + SK / 2 + 2);
+    ctx.font = F(700, 30, 'Barlow'); ctx.fillStyle = '#93C5FD'; ctx.textAlign = 'right'; ctx.fillText('Minis · 2 Felder', x0 + W - PAD - 30, y + SK / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    y += SK + 40;
+    for (const sl of slotsVon(t.spiele)) {
+      const reihen = Math.max(1, Math.ceil(sl.length / 2)), hh = reihen * (RH + 20) - 20;
+      // Uhrzeit-Block links
+      rundRect(ctx, x0 + ZX, y, 130, hh, 18, '#2563EB');
+      ctx.font = F(800, 48); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(sl.t, x0 + ZX + 65, y + hh / 2);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      for (let k = 0; k < reihen * 2; k++) {
+        const s = sl[k], cx = x0 + GX + (k % 2) * (CW + GAP), cy = y + Math.floor(k / 2) * (RH + 20);
+        if (!s) {
+          ctx.save(); ctx.setLineDash([14, 10]); rundRect(ctx, cx, cy, CW, RH, 18, '#e9e9e9', '#c4c4c4'); ctx.restore();
+          ctx.font = F(700, 40); ctx.fillStyle = '#aaa'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Feld frei', cx + CW / 2, cy + RH / 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          continue;
+        }
+        rundRect(ctx, cx, cy, CW, RH, 18, '#fff');
+        ctx.fillStyle = '#2563EB'; ctx.fillRect(cx, cy + 18, 8, RH - 36);
+        ctx.font = F(800, 42); const tb = Math.min(ctx.measureText(s.label).width + 28, CW - 50);
+        rundRect(ctx, cx + 26, cy + 20, tb, 56, 10, '#2563EB');
+        ctx.fillStyle = '#fff'; ctx.fillText(bildText(ctx, s.label, tb - 28), cx + 40, cy + 63);
+        ctx.font = F(700, 38); ctx.fillStyle = '#111'; ctx.fillText(bildText(ctx, 'vs. ' + s.gast, CW - 50), cx + 28, cy + 118);
+        ctx.font = F(500, 26, 'Barlow'); ctx.fillStyle = '#666'; ctx.fillText(bildText(ctx, s.liga || '', CW - 50), cx + 28, cy + 152);
+      }
+      y += hh + 40;
+    }
+  });
+  ctx.fillStyle = '#111'; ctx.fillRect(0, H - 100, BW, 100);
+  ctx.font = F(700, 34); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText('spielplan.wieselplus.de', PAD, H - 50);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#C8102E'; ctx.fillText('GEMEINSAM. STARK.', BW - PAD, H - 50); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  return c;
+}
 function orgaBilder(mo = ORGA_MO) {
   const d = orgaDaten(mo), v = orgaVorlage(), bilder = [];
   const datumLang = t => { const x = new Date(t + 'T12:00:00'); return `${WOTAG_LANG[x.getDay()]}, ${x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`; };
@@ -823,6 +873,11 @@ function orgaBilder(mo = ORGA_MO) {
   for (const h of d.hallen) {
     const mitDienst = (v.hallen[h] ?? '').includes('{hallendienst}');
     const tage = [...new Set(d.heim[h].map(s => s.datum))];
+    if (h === 'Putbusser Straße') {
+      if (tage.length) bilder.push({ name: 'Putbusser', canvas: zeichnePutbusser('Putbusser', tage.length === 1 ? datumLang(tage[0]) : tage.map(kurzTag).join(' + '),
+        tage.map(t => ({ kopf: kurzTag(t), spiele: d.heim[h].filter(s => s.datum === t) }))) });
+      continue;
+    }
     const spalten = tage.map((t, ti) => {
       const sp = d.heim[h].filter(s => s.datum === t), e = [];
       const { bloecke: bl, einTeam, aufbau, abbau } = dienstInfo(sp);

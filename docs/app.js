@@ -600,7 +600,7 @@ function zeigeVorschau(res, name) {
 const ORGA_STANDARD = {
   anrede: 'Liebe Coaches,\n\nEs folgt die Orgamail für das kommende Wochenende.',
   hallen: {
-    'Wiesenstraße': '{hallendienst}\n\nAchtet beim Aufbau auf die Anleitung aus der Coaches-Cloud!\n\nDie Schlüsselübergaben sind alle klar.\n\nBitte beachtet wie immer eure KG-Ansetzungen.',
+    'Wiesenstraße': '{hallendienst}\n\nAchtet beim Aufbau auf die Anleitung aus der Coaches-Cloud!\n\nBitte beachtet wie immer eure KG-Ansetzungen.',
     'Putbusser Straße': '',
   },
   schluss: 'Viel Spaß und Erfolg euch allen!\n\nFreundlicher Gruß,\n\nSamuel',
@@ -624,13 +624,27 @@ function orgaDaten() {
   const hallen = [...reihen.filter(h => heim[h]), ...Object.keys(heim).filter(h => !reihen.includes(h)).sort()];
   return { bis, heim, hallen, aus: woche.filter(s => !s.heimspiel) };
 }
+// Lücke > 2,5 h zwischen zwei Anwurfzeiten = Halle zwischendurch leer → Schlüsselübergabe klären
+const minuten = s => { const m = /^(\d+):(\d+)/.exec(s.zeit || ''); return m ? +m[1] * 60 + +m[2] : null; };
 function hallendienst(spiele) {
   const tage = [...new Set(spiele.map(s => s.datum))], z = [];
   for (const t of tage) {
     const sp = spiele.filter(s => s.datum === t), wt = WOTAG_LANG[new Date(t + 'T12:00:00').getDay()];
+    const bloecke = [[sp[0]]];
+    for (let i = 1; i < sp.length; i++) {
+      const a = minuten(sp[i - 1]), b = minuten(sp[i]);
+      if (a != null && b != null && b - a > 150) bloecke.push([sp[i]]); else bloecke[bloecke.length - 1].push(sp[i]);
+    }
     const erst = sp[0].label, letzt = sp[sp.length - 1].label;
-    if (erst === letzt) z.push(`Die ${erst} schließt die Halle am ${wt} auf, baut und schließt dann nach ihrem Spiel ab.`);
-    else z.push(`Die ${erst} baut und schließt die Halle am ${wt} auf.`, `Die ${letzt} schließt die Halle am ${wt} ab.`);
+    if (sp.length === 1 || sp.every(s => s.label === erst)) { z.push(`Die ${erst} schließt die Halle am ${wt} auf, baut und schließt dann nach ihrem Spiel ab.`); continue; }
+    z.push(`Die ${erst} baut und schließt die Halle am ${wt} auf.`);
+    if (bloecke.length === 1) z.push(`Die Schlüsselübergaben am ${wt} sind alle klar.`);
+    for (let i = 1; i < bloecke.length; i++) {
+      const vorher = bloecke[i - 1][bloecke[i - 1].length - 1].label, nachher = bloecke[i][0].label;
+      z.push(`Die Schlüsselübergabe am ${wt} zwischen ${vorher} und ${nachher} muss geklärt werden.`);
+    }
+    const last = bloecke[bloecke.length - 1];
+    z.push(bloecke.length > 1 && last.length === 1 ? `Die ${letzt} baut und schließt die Halle am ${wt} ab.` : `Die ${letzt} schließt die Halle am ${wt} ab.`);
   }
   return z.join('\n\n');
 }
@@ -648,8 +662,10 @@ function orgaBauen() {
   teile.push({ t: feld('om-anrede') });
   for (const h of d.hallen) {
     teile.push({ t: `Heimspiele in der ${h}:` });
-    teile.push({ tab: orgaTabelle(['Datum', 'Halle', 'Nr.', 'Liga', 'Heim', 'Gast', 'Kampfgericht'],
-      d.heim[h].map(s => [datumDE(s), offen(s.halle) ? 'offen' : s.halle, s.spielNr ?? '', s.liga || '', s.heim, s.gast, kgText(s)])) });
+    // Kampfgericht-Spalte nur, wenn in dieser Halle mindestens ein KG eingetragen ist (Minis meist ohne)
+    const mitKg = d.heim[h].some(s => KG[s.id]);
+    teile.push({ tab: orgaTabelle(['Datum', 'Halle', 'Nr.', 'Liga', 'Heim', 'Gast', ...(mitKg ? ['Kampfgericht'] : [])],
+      d.heim[h].map(s => [datumDE(s), offen(s.halle) ? 'offen' : s.halle, s.spielNr ?? '', s.liga || '', s.heim, s.gast, ...(mitKg ? [kgText(s)] : [])])) });
     teile.push({ t: feld('om-h-' + h) });
   }
   if (d.aus.length) {

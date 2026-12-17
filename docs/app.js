@@ -228,7 +228,7 @@ function update() {
   renderFilters();
   if (!NOTIZ_OFFEN) renderList(); // offene Notiz nicht beim Tippen wegzeichnen
   if (MODE === 'admin' && fb) { renderAltNamen(); renderAnsetzungen(); renderVorbehalt(); }
-  if (MODE === 'view' && fb?.authObj?.currentUser) { clearTimeout(update.ci); update.ci = setTimeout(renderCoachInfo, 300); }
+  // Coach-Info oben im Coach-Bereich: auf Davids Wunsch (17.12.2026) wieder ausgeblendet; zum Einschalten renderCoachInfo() hier aufrufen
 }
 
 // ---------- Alte Teamnamen (z. B. nach Umbenennung im Control Panel) ----------

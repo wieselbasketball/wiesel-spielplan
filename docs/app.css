@@ -254,3 +254,7 @@ table.ans .bar { width:30%; } table.ans .bar span { display:block; height:8px; b
 .om-bild figcaption { font-size:13px; font-weight:600; padding:6px 2px 2px; display:flex; justify-content:space-between; gap:6px; }
 .om-bild a { color:var(--red); }
 #om-felder input[type=url] { font:inherit; font-size:14px; width:100%; padding:8px; border:1px solid var(--line); border-radius:6px; }
+
+/* Coach-Info oben im Coach-Bereich */
+.ci-bilder { grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); }
+.ci-bilder .om-bild a:first-child { display:block; }

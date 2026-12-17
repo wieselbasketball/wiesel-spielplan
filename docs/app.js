@@ -228,6 +228,7 @@ function update() {
   renderFilters();
   if (!NOTIZ_OFFEN) renderList(); // offene Notiz nicht beim Tippen wegzeichnen
   if (MODE === 'admin' && fb) { renderAltNamen(); renderAnsetzungen(); renderVorbehalt(); }
+  if (MODE === 'view' && fb?.authObj?.currentUser) { clearTimeout(update.ci); update.ci = setTimeout(renderCoachInfo, 300); }
 }
 
 // ---------- Alte Teamnamen (z. B. nach Umbenennung im Control Panel) ----------
@@ -617,16 +618,16 @@ const WOTAG_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', '
 const datumDE = s => { const [y, m, d] = s.datum.split('-'); return `${d}.${m}.${y}${zeit(s) === 'offen' ? '' : ' ' + s.zeit}`; };
 const kgText = s => !KG[s.id] ? 'offen' : VB.has(String(s.id)) ? 'offen' : KG[s.id];
 
-function orgaDaten() {
-  const bis = plusTage(ORGA_MO, 6);
-  const woche = ALLE.filter(s => s.datum >= ORGA_MO && s.datum <= bis && !s.abgesagt && !s.verzicht)
+function orgaDaten(mo = ORGA_MO) {
+  const bis = plusTage(mo, 6);
+  const woche = ALLE.filter(s => s.datum >= mo && s.datum <= bis && !s.abgesagt && !s.verzicht)
     .sort((a, b) => a.datum.localeCompare(b.datum) || zeit(a).localeCompare(zeit(b)));
   const heim = {}, reihen = ['Wiesenstraße', 'Putbusser Straße'];
   for (const s of woche.filter(s => s.heimspiel)) { const h = offen(s.halle) ? 'Halle offen' : s.halle; (heim[h] = heim[h] || []).push(s); }
   const hallen = [...reihen.filter(h => heim[h]), ...Object.keys(heim).filter(h => !reihen.includes(h)).sort()];
   return { bis, heim, hallen, aus: woche.filter(s => !s.heimspiel) };
 }
-// Lücke > 2,5 h zwischen zwei Anwurfzeiten = Halle zwischendurch leer → Schlüsselübergabe klären
+// Lücke > 3 h zwischen zwei Anwurfzeiten = Halle zwischendurch leer → Schlüsselübergabe klären
 const minuten = s => { const m = /^(\d+):(\d+)/.exec(s.zeit || ''); return m ? +m[1] * 60 + +m[2] : null; };
 // Hat die Halle am Vortag / Folgetag auch Heimspiele? Dann bleibt aufgebaut (kein Abbau am Vortag, kein Aufbau am Folgetag).
 const hallenTagBelegt = (halle, tag) => ALLE.some(s => s.heimspiel && s.halle === halle && s.datum === tag && !s.abgesagt && !s.verzicht);
@@ -635,7 +636,7 @@ function dienstInfo(sp) {
   const bloecke = [[sp[0]]];
   for (let i = 1; i < sp.length; i++) {
     const a = minuten(sp[i - 1]), b = minuten(sp[i]);
-    if (a != null && b != null && b - a > 150) bloecke.push([sp[i]]); else bloecke[bloecke.length - 1].push(sp[i]);
+    if (a != null && b != null && b - a > 180) bloecke.push([sp[i]]); else bloecke[bloecke.length - 1].push(sp[i]);
   }
   return { wt, bloecke, erst: sp[0].label, letzt: sp[sp.length - 1].label, einTeam: sp.every(s => s.label === sp[0].label),
     aufbau: !hallenTagBelegt(sp[0].halle, plusTage(t, -1)), abbau: !hallenTagBelegt(sp[0].halle, plusTage(t, 1)) };
@@ -715,7 +716,7 @@ function orgaBloecke(sp) {
   const b = [[sp[0]]];
   for (let i = 1; i < sp.length; i++) {
     const a = minuten(sp[i - 1]), c = minuten(sp[i]);
-    if (a != null && c != null && c - a > 150) b.push([sp[i]]); else b[b.length - 1].push(sp[i]);
+    if (a != null && c != null && c - a > 180) b.push([sp[i]]); else b[b.length - 1].push(sp[i]);
   }
   return b;
 }
@@ -815,8 +816,8 @@ function zeichneBild(titel, unter, spalten) {
   ctx.textAlign = 'right'; ctx.fillStyle = '#C8102E'; ctx.fillText('GEMEINSAM. STARK.', BW - PAD, H - 50); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   return c;
 }
-function orgaBilder() {
-  const d = orgaDaten(), v = orgaVorlage(), bilder = [];
+function orgaBilder(mo = ORGA_MO) {
+  const d = orgaDaten(mo), v = orgaVorlage(), bilder = [];
   const datumLang = t => { const x = new Date(t + 'T12:00:00'); return `${WOTAG_LANG[x.getDay()]}, ${x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`; };
   const kurzTag = t => { const x = new Date(t + 'T12:00:00'); return `${WOTAG_LANG[x.getDay()]}, ${x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}`; };
   for (const h of d.hallen) {
@@ -846,7 +847,7 @@ function orgaBilder() {
       for (const s of d.aus.filter(s => s.datum === t))
         e.push({ art: 'spiel', aus: true, zeit: zeit(s), team: s.label, gegner: s.heim, zeile2: offen(s.halle) ? 'Halle noch offen' : `${s.halle}${s.adresse ? ' · ' + s.adresse : ''}` });
     }
-    const von = new Date(ORGA_MO + 'T12:00:00'), bis = new Date(d.bis + 'T12:00:00');
+    const von = new Date(mo + 'T12:00:00'), bis = new Date(d.bis + 'T12:00:00');
     bilder.push({ name: 'Auswärtsspiele', canvas: zeichneBild('Auswärtsspiele', `${von.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} – ${bis.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`, [{ eintraege: e }]) });
   }
   return bilder;
@@ -877,6 +878,33 @@ async function orgaBilderTeilen() {
 }
 const orgaKurztext = () => { const v = orgaVorlage(); return `Hallo Coaches, hier die Infos fürs Wochenende.${v.cloud ? `\nAufbau-Anleitung: ${v.cloud}` : ''}\nBitte beachtet eure KG-Ansetzungen!`; };
 
+// Coach-Bereich: oben die Coach-Info-Bilder des aktuellen bzw. kommenden Wochenendes (Fr–Do)
+let CI_SIG = '';
+async function renderCoachInfo() {
+  if (MODE !== 'view' || !$('#note')) return;
+  let box = $('#ci-box');
+  if (!box) {
+    box = document.createElement('details'); box.id = 'ci-box'; box.className = 'imp ci-box';
+    try { box.open = localStorage.getItem('ciZu') !== '1'; } catch { box.open = true; }
+    box.innerHTML = `<summary>📋 Coach-Info: Wochenende <span id="ci-datum" class="small"></span></summary><div><div class="om-bilder ci-bilder" id="ci-bilder"></div></div>`;
+    $('#note').prepend(box);
+    box.addEventListener('toggle', () => { try { localStorage.setItem('ciZu', box.open ? '0' : '1'); } catch {} });
+  }
+  const mo = orgaStartMontag(), d = orgaDaten(mo);
+  const sig = mo + JSON.stringify([...Object.values(d.heim).flat(), ...d.aus].map(s => [s.id, s.zeit, s.halle, KG[s.id] || '']));
+  if (sig === CI_SIG) return; CI_SIG = sig;
+  try { await document.fonts.load("800 40px 'Barlow Condensed'"); await document.fonts.load("600 30px Barlow"); } catch {}
+  const bis = new Date(d.bis + 'T12:00:00'), von = new Date(mo + 'T12:00:00');
+  $('#ci-datum').textContent = `${von.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} – ${bis.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}`;
+  const bilder = orgaBilder(mo), ziel = $('#ci-bilder');
+  ziel.innerHTML = bilder.length ? '' : '<p class="small">In diesem Zeitraum gibt es keine Spiele.</p>';
+  for (const b of bilder) {
+    const url = b.canvas.toDataURL('image/png');
+    const fig = document.createElement('figure'); fig.className = 'om-bild';
+    fig.innerHTML = `<a href="${url}" target="_blank" rel="noopener"><img alt="${esc(b.name)}" src="${url}"></a><figcaption>${esc(b.name)} <a download="${esc(`Coach-Info ${b.name}.png`)}" href="${url}">Herunterladen</a></figcaption>`;
+    ziel.appendChild(fig);
+  }
+}
 function renderOrgamail() {
   if ($('#om-box')) return;
   const box = document.createElement('details');
@@ -886,10 +914,10 @@ function renderOrgamail() {
       <div class="om-nav"><button type="button" id="om-zurueck" aria-label="Woche zurück">◀</button><b id="om-woche"></b><button type="button" id="om-vor" aria-label="Woche vor">▶</button></div>
       <p class="small">Tabellen kommen aus dem Spielplan, Kampfgerichte aus der Einteilung. Wer auf- und abschließt, ist vorausgefüllt (erstes bzw. letztes Heimteam des Tages) – bitte prüfen. Texte hier ändern, dann kopieren und in die Mail einfügen.</p>
       <div class="imp-form" id="om-felder"></div>
-      <div class="imp-actions"><button type="button" class="primary" id="om-kopieren">Mail kopieren</button><button type="button" id="om-speichern">Texte als Vorlage speichern</button><span class="imp-msg" id="om-msg"></span></div>
+      <div class="imp-actions"><button type="button" class="primary" id="om-kopieren">Mail mit Bildern kopieren</button><button type="button" id="om-speichern">Texte als Vorlage speichern</button><span class="imp-msg" id="om-msg"></span></div>
       <p class="om-warn" id="om-warn"></p>
       <h3 class="om-h">Bilder für Mail oder Coaches-Gruppe</h3>
-      <div class="imp-actions"><button type="button" class="primary" id="om-teilen">Bilder teilen</button><button type="button" id="om-text">Kurztext kopieren</button></div>
+      <div class="imp-actions"><button type="button" class="primary" id="om-teilen">Bilder teilen</button><button type="button" id="om-alle">Alle Bilder herunterladen</button><button type="button" id="om-text">Kurztext kopieren</button></div>
       <div class="om-bilder" id="om-bilder"></div>
       <h3 class="om-h">Mailtext mit Tabellen</h3>
       <div class="om-vorschau" id="om-vorschau"></div>
@@ -901,11 +929,17 @@ function renderOrgamail() {
   $('#om-zurueck').addEventListener('click', () => { ORGA_MO = plusTage(ORGA_MO, -7); orgaFelder(); });
   $('#om-vor').addEventListener('click', () => { ORGA_MO = plusTage(ORGA_MO, 7); orgaFelder(); });
   $('#om-teilen').addEventListener('click', orgaBilderTeilen);
+  $('#om-alle').addEventListener('click', () => $('#om-bilder').querySelectorAll('a[download]').forEach((a, i) => setTimeout(() => a.click(), i * 300)));
   $('#om-text').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(orgaKurztext()); $('#om-msg').className = 'imp-msg'; $('#om-msg').textContent = 'Kurztext kopiert.'; } catch {}
   });
   $('#om-kopieren').addEventListener('click', async () => {
-    const { html, text } = orgaBauen(), msg = $('#om-msg');
+    const { html: tabHtml, text } = orgaBauen(), msg = $('#om-msg'), v = orgaVorlage();
+    // Mail = Anrede + Bilder + Gruß; Tabellen klein darunter zum Nachlesen (falls Bilder im Mailprogramm fehlen)
+    const html = `<div style="font-family:Arial,sans-serif;font-size:14px">${absatzHtml($('#om-anrede').value)}`
+      + (v.cloud ? `<p>Aufbau-Anleitung: <a href="${esc(v.cloud)}">${esc(v.cloud)}</a></p>` : '')
+      + ORGA_BILDER.map(b => `<p><img src="${b.canvas.toDataURL('image/png')}" alt="${esc(b.name)}" width="${b.canvas.width > 1080 ? 900 : 540}" style="max-width:100%;height:auto"></p>`).join('')
+      + absatzHtml($('#om-schluss').value) + `<hr><p style="color:#666;font-size:12px">Alle Spiele zum Nachlesen:</p>${tabHtml}</div>`;
     try {
       if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
       else await navigator.clipboard.writeText(text);

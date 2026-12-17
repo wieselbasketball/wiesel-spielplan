@@ -628,25 +628,33 @@ function orgaDaten() {
 }
 // Lücke > 2,5 h zwischen zwei Anwurfzeiten = Halle zwischendurch leer → Schlüsselübergabe klären
 const minuten = s => { const m = /^(\d+):(\d+)/.exec(s.zeit || ''); return m ? +m[1] * 60 + +m[2] : null; };
+// Hat die Halle am Vortag / Folgetag auch Heimspiele? Dann bleibt aufgebaut (kein Abbau am Vortag, kein Aufbau am Folgetag).
+const hallenTagBelegt = (halle, tag) => ALLE.some(s => s.heimspiel && s.halle === halle && s.datum === tag && !s.abgesagt && !s.verzicht);
+function dienstInfo(sp) {
+  const t = sp[0].datum, wt = WOTAG_LANG[new Date(t + 'T12:00:00').getDay()];
+  const bloecke = [[sp[0]]];
+  for (let i = 1; i < sp.length; i++) {
+    const a = minuten(sp[i - 1]), b = minuten(sp[i]);
+    if (a != null && b != null && b - a > 150) bloecke.push([sp[i]]); else bloecke[bloecke.length - 1].push(sp[i]);
+  }
+  return { wt, bloecke, erst: sp[0].label, letzt: sp[sp.length - 1].label, einTeam: sp.every(s => s.label === sp[0].label),
+    aufbau: !hallenTagBelegt(sp[0].halle, plusTage(t, -1)), abbau: !hallenTagBelegt(sp[0].halle, plusTage(t, 1)) };
+}
 function hallendienst(spiele) {
   const tage = [...new Set(spiele.map(s => s.datum))], z = [];
   for (const t of tage) {
-    const sp = spiele.filter(s => s.datum === t), wt = WOTAG_LANG[new Date(t + 'T12:00:00').getDay()];
-    const bloecke = [[sp[0]]];
-    for (let i = 1; i < sp.length; i++) {
-      const a = minuten(sp[i - 1]), b = minuten(sp[i]);
-      if (a != null && b != null && b - a > 150) bloecke.push([sp[i]]); else bloecke[bloecke.length - 1].push(sp[i]);
+    const { wt, bloecke, erst, letzt, einTeam, aufbau, abbau } = dienstInfo(spiele.filter(s => s.datum === t));
+    if (einTeam) {
+      z.push(`Die ${erst} schließt die Halle am ${wt} auf${aufbau ? ', baut auf' : ''}${abbau ? ', baut nach dem Spiel ab' : ''} und schließt dann ab.${abbau ? '' : ' Der Aufbau bleibt für den nächsten Tag stehen.'}`);
+      continue;
     }
-    const erst = sp[0].label, letzt = sp[sp.length - 1].label;
-    if (sp.length === 1 || sp.every(s => s.label === erst)) { z.push(`Die ${erst} schließt die Halle am ${wt} auf, baut und schließt dann nach ihrem Spiel ab.`); continue; }
-    z.push(`Die ${erst} baut und schließt die Halle am ${wt} auf.`);
+    z.push(aufbau ? `Die ${erst} baut und schließt die Halle am ${wt} auf.` : `Die ${erst} schließt die Halle am ${wt} auf (der Aufbau steht noch vom Vortag).`);
     if (bloecke.length === 1) z.push(`Die Schlüsselübergaben am ${wt} sind alle klar.`);
     for (let i = 1; i < bloecke.length; i++) {
       const vorher = bloecke[i - 1][bloecke[i - 1].length - 1].label, nachher = bloecke[i][0].label;
       z.push(`Die Schlüsselübergabe am ${wt} zwischen ${vorher} und ${nachher} muss geklärt werden.`);
     }
-    const last = bloecke[bloecke.length - 1];
-    z.push(bloecke.length > 1 && last.length === 1 ? `Die ${letzt} baut und schließt die Halle am ${wt} ab.` : `Die ${letzt} schließt die Halle am ${wt} ab.`);
+    z.push(abbau ? `Die ${letzt} baut ab und schließt die Halle am ${wt} ab.` : `Die ${letzt} schließt die Halle am ${wt} ab (nicht abbauen, am nächsten Tag wird weitergespielt).`);
   }
   return z.join('\n\n');
 }

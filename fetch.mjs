@@ -43,7 +43,6 @@ await mkdir(OUT, { recursive: true });
 // 1) Aktive Teams aus dem Control Panel (Website-API)
 const cache = await readJson(`${OUT}/teams-cache.json`, {});
 const known = {};
-const inaktiv = new Set(); // im CP bewusst inaktiv gesetzte Teams: deren Spiele nicht über das Vereinsfenster nachladen
 try {
   const r = await fetch(cfg.teamsApi, { headers: { Accept: 'application/json', 'User-Agent': 'wiesel-spielplan (Weddinger Wiesel e.V.)' } });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -51,8 +50,8 @@ try {
   if (!Array.isArray(d.teams)) throw new Error('Antwort ohne teams');
   const ohneId = [];
   for (const t of d.teams) {
+    if (!t.aktiv) continue;
     const id = String(t.dbb?.teamPermanentId ?? '').trim();
-    if (!t.aktiv) { if (id) inaktiv.add(id); continue; }
     if (!/^\d+$/.test(id)) { ohneId.push(t.name); continue; }
     known[id] = { ...(cache[id] ?? {}), slug: t.slug, cpName: t.name };
   }
@@ -90,26 +89,12 @@ for (const teamId of Object.keys(known)) {
   }
   await sleep(250);
 }
-// Spiele aus dem Vereinsfenster ergänzen: falls ein Team-Abruf fehlschlug (aktive Teams) und
-// von Wiesel-Teams, die nicht im CP stehen (z. B. eigene Pokal-Mannschaften wie „mU15“).
-// Im CP inaktiv gesetzte Teams bleiben draußen.
-const extra = {};
-const nameAusLiga = (m, t) => {
-  const g = /^\s*([mw])u\s*(\d+)/i.exec(m.ligaData?.liganame ?? '');
-  if (g) return `${g[1].toLowerCase()}U${g[2]}`;
-  return t?.teamname ?? 'Weddinger Wiesel';
-};
+// Spiele aus dem Vereinsfenster ergänzen, falls ein Team-Abruf fehlschlug (nur aktive Teams)
 for (const m of club.matches ?? []) {
   if (byId.has(m.matchId)) continue;
   const unser = isActive(m.homeTeam) ? m.homeTeam : isActive(m.guestTeam) ? m.guestTeam : null;
-  if (unser) { byId.set(m.matchId, { m, teamId: unser.teamPermanentId }); continue; }
-  const fremd = [m.homeTeam, m.guestTeam].find(t => isOurs(t) && !inaktiv.has(String(t.teamPermanentId)) && !known[t.teamPermanentId]);
-  if (!fremd) continue;
-  const id = String(fremd.teamPermanentId);
-  extra[id] ??= { cpName: nameAusLiga(m, fremd), name: fremd.teamname, ak: m.ligaData?.akName ?? null, geschlecht: /^\s*w/i.test(m.ligaData?.liganame ?? '') ? 'w' : 'm' };
-  byId.set(m.matchId, { m, teamId: Number(id) });
+  if (unser) byId.set(m.matchId, { m, teamId: unser.teamPermanentId });
 }
-if (Object.keys(extra).length) console.log(`Ohne CP-Eintrag ergänzt: ${Object.values(extra).map(t => t.cpName).join(', ')}`);
 
 // 3) Hallen: kommende Spiele bei jedem Lauf neu abfragen (Hallen werden oft erst später
 //    angesetzt oder geändert), vergangene Spiele nur, wenn noch nichts im Cache steht
@@ -131,7 +116,7 @@ for (const [id, { m }] of byId) {
 const spiele = [...byId.entries()].map(([id, { m, teamId }]) => {
   const heimspiel = isOurs(m.homeTeam);
   const v = venues[id] ?? {};
-  const team = known[teamId] ?? extra[teamId] ?? {};
+  const team = known[teamId] ?? {};
   return {
     id,
     datum: m.kickoffDate,

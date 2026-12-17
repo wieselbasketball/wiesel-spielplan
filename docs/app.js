@@ -667,9 +667,10 @@ function orgaTabelle(kopf, zeilen) {
   };
 }
 const absatzHtml = t => t.trim() ? t.trim().split(/\n\s*\n/).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('') : '';
-function orgaBauen() {
+// nurTabellen: nur Überschriften + Tabellen (als Anhang unter der Bilder-Mail)
+function orgaBauen(nurTabellen = false) {
   const d = orgaDaten(), teile = [];
-  const feld = id => ($('#' + id)?.value ?? '');
+  const feld = id => nurTabellen ? '' : ($('#' + id)?.value ?? '');
   teile.push({ t: feld('om-anrede') });
   for (const h of d.hallen) {
     teile.push({ t: `Heimspiele in der ${h}:` });
@@ -685,7 +686,7 @@ function orgaBauen() {
       d.aus.map(s => [datumDE(s), offen(s.halle) ? 'offen' : s.halle, s.spielNr ?? '', s.liga || '', s.heim, s.gast])) });
   }
   teile.push({ t: feld('om-schluss') });
-  const html = teile.map(x => x.tab ? x.tab.html : absatzHtml(x.t)).join('');
+  const html = teile.map(x => x.tab ? (nurTabellen ? x.tab.html.replace('font-size:13px', 'font-size:11px') : x.tab.html) : nurTabellen ? (x.t.trim() ? `<p style="font-size:12px;margin:10px 0 4px"><b>${esc(x.t.trim())}</b></p>` : '') : absatzHtml(x.t)).join('');
   const text = teile.map(x => x.tab ? x.tab.text : x.t.trim()).filter(Boolean).join('\n\n\n');
   return { html: `<div style="font-family:Arial,sans-serif;font-size:14px">${html}</div>`, text, d };
 }
@@ -997,7 +998,7 @@ function renderOrgamail() {
     try { await navigator.clipboard.writeText(orgaKurztext()); $('#om-msg').className = 'imp-msg'; $('#om-msg').textContent = 'Kurztext kopiert.'; } catch {}
   });
   $('#om-kopieren').addEventListener('click', async () => {
-    const { html: tabHtml, text } = orgaBauen(), msg = $('#om-msg'), v = orgaVorlage();
+    const { text } = orgaBauen(), { html: tabHtml } = orgaBauen(true), msg = $('#om-msg'), v = orgaVorlage();
     // Mail = Anrede + Bilder + Gruß; Tabellen klein darunter zum Nachlesen (falls Bilder im Mailprogramm fehlen)
     const html = `<div style="font-family:Arial,sans-serif;font-size:14px">${absatzHtml($('#om-anrede').value)}`
       + (v.cloud ? `<p>Aufbau-Anleitung: <a href="${esc(v.cloud)}">${esc(v.cloud)}</a></p>` : '')

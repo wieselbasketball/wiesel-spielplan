@@ -11,6 +11,7 @@
  * dafür das Skript im <head> laden (vor dem DBB-Lader).
  *
  * Optional: data-anzahl="5" (Team: so viele kommende Spiele zeigen, Rest aufklappbar)
+ *           data-letzte="8" (Startseite: Umschalter „Letzte Spiele“ mit den letzten 8 Spielen aller Teams samt Ergebnis)
  * Daten: data/spiele.json (täglicher Abruf) + selbst eingetragene Spiele aus dem Portal. Kein Kampfgericht, keine Namen.
  */
 (function () {
@@ -39,6 +40,9 @@
     '.wsp-res.s{color:#16a34a}.wsp-res.n{color:#C8102E}' +
     '.wsp-more{display:inline-block;margin:6px 0 0;font:inherit;font-size:14px;font-weight:600;background:none;border:0;color:#C8102E;cursor:pointer;padding:4px 0;text-decoration:underline}' +
     '.wsp-foot{margin-top:8px;font-size:13px}.wsp-foot a{color:#C8102E;font-weight:600}' +
+    '.wsp-tabs{display:inline-flex;border:1px solid #e5e5e5;border-radius:8px;overflow:hidden;margin:0 0 12px}' +
+    '.wsp-tabs button{font:inherit;font-size:14px;font-weight:600;padding:7px 14px;border:0;background:#fff;color:#111;cursor:pointer}' +
+    '.wsp-tabs button[aria-pressed=true]{background:#111;color:#fff}' +
     '.wsp-empty{color:#666;font-size:14px;padding:6px 0}' +
     'details.wsp-tab{margin-top:10px}details.wsp-tab>summary{cursor:pointer;font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.5px;font-size:16px;color:#C8102E;padding:6px 0}' +
     '@media(max-width:520px){.wsp-row{grid-template-columns:78px 1fr auto;padding:8px 10px}}';
@@ -114,9 +118,9 @@
   }
 
   // ---------- Startseite: Heimspiele des nächsten Spielwochenendes ----------
-  function heim(el, spiele) {
+  function heimHtml(spiele) {
     var h = heute(), heimspiele = spiele.filter(function (s) { return s.heimspiel && !s.abgesagt && !s.verzicht && s.datum >= h; }).sort(sortiere);
-    if (!heimspiele.length) { el.innerHTML = '<div class="wsp"><div class="wsp-empty">Aktuell keine Heimspiele angesetzt.</div></div>'; return; }
+    if (!heimspiele.length) return '<div class="wsp-empty">Aktuell keine Heimspiele angesetzt.</div>';
     // Woche (Mo–So) des nächsten Heimspiels
     var w0 = dt(heimspiele[0].datum); w0.setDate(w0.getDate() - ((w0.getDay() + 6) % 7));
     var w1 = new Date(w0); w1.setDate(w1.getDate() + 6);
@@ -126,12 +130,28 @@
     var titel = tage.length === 1 ? tagLang(tage[0]) : tag(tage[0]) + ' – ' + tag(tage[tage.length - 1]);
     var hallen = {};
     woche.forEach(function (s) { var k = offen(s.halle) ? '~' : s.halle; (hallen[k] = hallen[k] || []).push(s); });
-    var html = '<div class="wsp"><div class="wsp-h">Heimspiele ' + esc(titel) + '</div>';
+    var html = '<div class="wsp-h">Heimspiele ' + esc(titel) + '</div>';
     Object.keys(hallen).sort().forEach(function (k) {
       html += '<div class="wsp-hall">' + halleHtml(hallen[k][0]) + '</div>' + hallen[k].map(function (s) { return row(s, true); }).join('');
     });
-    html += '<div class="wsp-foot"><a href="' + BASIS + '" target="_blank" rel="noopener">Alle Spiele im Spielplan ↗</a></div></div>';
-    el.innerHTML = html;
+    return html;
+  }
+  // Letzte Spiele aller Teams (Heim + Auswärts), neueste zuerst, mit Ergebnis
+  function letzteHtml(spiele, n) {
+    var h = heute(), vorbei = spiele.filter(function (s) { return s.datum < h && !s.abgesagt && !s.manuell; }).sort(sortiere).reverse().slice(0, n);
+    if (!vorbei.length) return '<div class="wsp-empty">Noch keine Spiele in dieser Saison.</div>';
+    return '<div class="wsp-h">Letzte Spiele</div>' + vorbei.map(function (s) { return row(s, true); }).join('');
+  }
+  function heim(el, spiele) {
+    var n = parseInt(el.getAttribute('data-letzte'), 10) || 0, ansicht = 'next';
+    var fuss = '<div class="wsp-foot"><a href="' + BASIS + '" target="_blank" rel="noopener">Alle Spiele im Spielplan ↗</a></div>';
+    function zeichne() {
+      var tabs = n ? '<div class="wsp-tabs" role="group">' + [['next', 'Nächste Heimspiele'], ['last', 'Letzte Spiele']].map(function (t) {
+        return '<button type="button" data-t="' + t[0] + '" aria-pressed="' + (ansicht === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' : '';
+      el.innerHTML = '<div class="wsp">' + tabs + (ansicht === 'last' ? letzteHtml(spiele, n) : heimHtml(spiele)) + fuss + '</div>';
+      el.querySelectorAll('[data-t]').forEach(function (b) { b.addEventListener('click', function () { ansicht = b.getAttribute('data-t'); zeichne(); }); });
+    }
+    zeichne();
   }
 
   // Teamseiten der Website: bisherige DBB-Platzhalter übernehmen.

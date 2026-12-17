@@ -12,7 +12,7 @@
 <h1>Vorschau Spielplan-Widget</h1>
 <p>So sieht der Spielplan auf der Website aus. Einbinden: <code>&lt;script src="https://spielplan.wieselplus.de/widget.js" defer&gt;&lt;/script&gt;</code></p>
 <h2>Startseite: <code>data-wiesel-spielplan="heim"</code></h2>
-<div data-wiesel-spielplan="heim"></div>
+<div data-wiesel-spielplan="heim" data-letzte="8"></div>
 <h2>Teamseite: <code>data-wiesel-spielplan="<span id="slug">herren-3</span>"</code></h2>
 <p><select id="wahl"></select></p>
 <div id="team" data-wiesel-spielplan="herren-3" data-anzahl="5"></div>
@@ -21,7 +21,7 @@
 const h = location.hash.slice(1);
 if (h) { document.getElementById('team').setAttribute('data-wiesel-spielplan', h); document.getElementById('slug').textContent = h; }
 </script>
-<script src="widget.js?v=2"></script>
+<script src="widget.js?v=3"></script>
 <script>
 fetch('data/spiele.json').then(r => r.json()).then(d => {
   const t = [...new Map(d.spiele.map(s => [s.slug, s.cpName])).entries()].sort((a, b) => a[1].localeCompare(b[1]));

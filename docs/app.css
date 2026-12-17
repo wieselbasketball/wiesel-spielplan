@@ -246,3 +246,11 @@ table.ans .bar { width:30%; } table.ans .bar span { display:block; height:8px; b
 #note.mit-menu > details.imp > summary { display:none; }
 #note.mit-menu > details.imp[open] { margin-bottom:14px; }
 @media (max-width:520px){ .admin-menu button { flex:1 1 calc(50% - 6px); justify-content:flex-start; } }
+
+.om-h { font-size:17px; margin:18px 0 8px; }
+.om-bilder { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; margin-bottom:8px; }
+.om-bild { margin:0; background:#fff; border:1px solid var(--line); border-radius:8px; padding:6px; }
+.om-bild img { width:100%; display:block; border-radius:4px; }
+.om-bild figcaption { font-size:13px; font-weight:600; padding:6px 2px 2px; display:flex; justify-content:space-between; gap:6px; }
+.om-bild a { color:var(--red); }
+#om-felder input[type=url] { font:inherit; font-size:14px; width:100%; padding:8px; border:1px solid var(--line); border-radius:6px; }

@@ -701,10 +701,149 @@ function orgaFelder() {
   $('#om-felder').innerHTML = `<label class="wide">Anrede und Einleitung<textarea id="om-anrede" rows="3">${esc(v.anrede)}</textarea></label>
     ${d.hallen.map(h => `<label class="wide">Hinweise ${esc(h)} <span class="small">(unter der Tabelle)</span><textarea id="om-h-${esc(h)}" data-halle="${esc(h)}" rows="6">${esc((v.hallen[h] ?? '').replace('{hallendienst}', hallendienst(d.heim[h])))}</textarea></label>`).join('')}
     ${d.hallen.length ? '' : '<p class="wide small">In dieser Woche gibt es keine Heimspiele.</p>'}
-    <label class="wide">Schluss und Gruß<textarea id="om-schluss" rows="4">${esc(v.schluss)}</textarea></label>`;
+    <label class="wide">Schluss und Gruß<textarea id="om-schluss" rows="4">${esc(v.schluss)}</textarea></label>
+    <label class="wide">Link zur Aufbau-Anleitung (Coaches-Cloud) <span class="small">– kommt in den Kurztext zu den Bildern</span><input id="om-cloud" type="url" placeholder="https://…" value="${esc(v.cloud || '')}"></label>`;
   $('#om-felder').querySelectorAll('textarea').forEach(t => t.addEventListener('input', orgaVorschau));
   orgaVorschau();
+  orgaBilderZeigen();
 }
+// ---------- Orgamail als Bilder (Coach-Info zum Teilen, z. B. in der Coaches-Gruppe) ----------
+// Je Halle und Tag ein Bild mit Zeitstrahl (Aufbau, Spiele mit KG, Schlüsselübergaben, Abbau) + ein Bild Auswärtsspiele.
+// Aufbau/Abbau nur für Hallen, deren Vorlage {hallendienst} enthält (wie im Mailtext).
+const KURZ_HALLE = { 'Wiesenstraße': 'Wiesenstraße', 'Putbusser Straße': 'Putbusser' };
+function orgaBloecke(sp) {
+  const b = [[sp[0]]];
+  for (let i = 1; i < sp.length; i++) {
+    const a = minuten(sp[i - 1]), c = minuten(sp[i]);
+    if (a != null && c != null && c - a > 150) b.push([sp[i]]); else b[b.length - 1].push(sp[i]);
+  }
+  return b;
+}
+function bildText(ctx, t, max) { // kürzt mit … auf max Pixel
+  if (ctx.measureText(t).width <= max) return t;
+  while (t.length > 1 && ctx.measureText(t + '…').width > max) t = t.slice(0, -1);
+  return t + '…';
+}
+function rundRect(ctx, x, y, w, h, r, fill, stroke) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.stroke(); }
+}
+// eintraege: [{art:'dienst'|'spiel'|'schluessel'|'tag', ...}]
+function zeichneBild(titel, unter, eintraege) {
+  const W = 1080, PAD = 56, LX = 150, KX = 230, KW = W - KX - PAD;
+  const hoehe = e => e.art === 'spiel' ? 150 : e.art === 'tag' ? 84 : 104;
+  const H = 300 + eintraege.reduce((n, e) => n + hoehe(e) + 22, 0) + 140;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d'), F = (w, s, f = "'Barlow Condensed'") => `${w} ${s}px ${f}, Barlow, Arial, sans-serif`;
+  ctx.fillStyle = '#f4f4f4'; ctx.fillRect(0, 0, W, H);
+  // Kopf
+  ctx.fillStyle = '#111'; ctx.fillRect(0, 0, W, 250);
+  ctx.fillStyle = '#C8102E'; ctx.fillRect(0, 250, W, 10);
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = F(800, 38); ctx.fillStyle = '#fff'; ctx.fillText('WEDDINGER', PAD, 82);
+  const ww = ctx.measureText('WEDDINGER ').width; ctx.fillStyle = '#C8102E'; ctx.fillText('WIESEL · COACH-INFO', PAD + ww, 82);
+  ctx.font = F(800, 92); ctx.fillStyle = '#fff'; ctx.fillText(bildText(ctx, titel.toUpperCase(), W - 2 * PAD), PAD, 175);
+  ctx.font = F(600, 36, 'Barlow'); ctx.fillStyle = '#bbb'; ctx.fillText(unter, PAD, 225);
+  // Zeitstrahl
+  let y = 300;
+  const y0 = y;
+  ctx.fillStyle = '#C8102E'; ctx.fillRect(LX - 4, y0 - 10, 8, H - y0 - 150);
+  ctx.beginPath(); ctx.moveTo(LX - 18, H - 165); ctx.lineTo(LX + 18, H - 165); ctx.lineTo(LX, H - 138); ctx.closePath(); ctx.fill();
+  for (const e of eintraege) {
+    const h = hoehe(e);
+    if (e.art === 'tag') {
+      rundRect(ctx, PAD, y + 8, W - 2 * PAD, h - 16, 14, '#111');
+      ctx.font = F(800, 44); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(e.text.toUpperCase(), PAD + 28, y + h / 2); ctx.textBaseline = 'alphabetic';
+    } else if (e.art === 'spiel') {
+      // Uhrzeit im Kreis auf dem Strahl
+      ctx.beginPath(); ctx.arc(LX, y + h / 2, 62, 0, 2 * Math.PI); ctx.fillStyle = '#C8102E'; ctx.fill();
+      ctx.font = F(800, e.zeit.length > 5 ? 30 : 42); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(e.zeit, LX, y + h / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      rundRect(ctx, KX, y, KW, h, 18, '#fff');
+      ctx.fillStyle = e.aus ? '#111' : '#C8102E'; ctx.fillRect(KX, y + 18, 8, h - 36);
+      // Team-Badge + Gegner
+      ctx.font = F(800, 44); const tb = ctx.measureText(e.team).width + 32;
+      rundRect(ctx, KX + 32, y + 22, tb, 60, 10, e.aus ? '#111' : '#C8102E');
+      ctx.fillStyle = '#fff'; ctx.fillText(e.team, KX + 48, y + 68);
+      ctx.font = F(700, 44); ctx.fillStyle = '#111';
+      ctx.fillText(bildText(ctx, (e.aus ? 'bei ' : 'vs. ') + e.gegner, KW - tb - 80), KX + 48 + tb, y + 68);
+      ctx.font = F(500, 32, 'Barlow'); ctx.fillStyle = '#555';
+      ctx.fillText(bildText(ctx, e.zeile2, KW - 70), KX + 34, y + 124);
+    } else {
+      const gelb = e.art === 'schluessel';
+      rundRect(ctx, KX, y + 6, KW, h - 12, 18, gelb ? '#FDE047' : '#fff', gelb ? '#EAB308' : '#111');
+      ctx.beginPath(); ctx.arc(LX, y + h / 2, 30, 0, 2 * Math.PI); ctx.fillStyle = gelb ? '#EAB308' : '#111'; ctx.fill();
+      ctx.font = '34px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(e.icon, LX, y + h / 2 + 2); ctx.textAlign = 'left';
+      ctx.font = F(600, 28, 'Barlow'); ctx.fillStyle = '#555'; ctx.fillText(e.label, KX + 32, y + 36);
+      ctx.font = F(800, 46); ctx.fillStyle = '#111'; ctx.fillText(bildText(ctx, e.text, KW - 64), KX + 32, y + 76);
+      ctx.textBaseline = 'alphabetic';
+    }
+    y += h + 22;
+  }
+  // Fuß
+  ctx.fillStyle = '#111'; ctx.fillRect(0, H - 100, W, 100);
+  ctx.font = F(700, 34); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle';
+  ctx.fillText('spielplan.wieselplus.de', PAD, H - 50);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#C8102E'; ctx.fillText('GEMEINSAM. STARK.', W - PAD, H - 50); ctx.textAlign = 'left';
+  return c;
+}
+function orgaBilder() {
+  const d = orgaDaten(), v = orgaVorlage(), bilder = [];
+  const datumLang = t => { const x = new Date(t + 'T12:00:00'); return `${WOTAG_LANG[x.getDay()]}, ${x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`; };
+  for (const h of d.hallen) {
+    const mitDienst = (v.hallen[h] ?? '').includes('{hallendienst}');
+    for (const t of [...new Set(d.heim[h].map(s => s.datum))]) {
+      const sp = d.heim[h].filter(s => s.datum === t), e = [], wt = WOTAG_LANG[new Date(t + 'T12:00:00').getDay()];
+      const bl = orgaBloecke(sp), einTeam = sp.every(s => s.label === sp[0].label);
+      if (mitDienst) e.push({ art: 'dienst', icon: '🔧', label: einTeam ? 'Aufschließen, Aufbau, Abbau & Abschließen' : 'Aufschließen & Aufbau', text: sp[0].label });
+      bl.forEach((b, i) => {
+        if (i && mitDienst) e.push({ art: 'schluessel', icon: '🔑', label: 'Schlüsselübergabe klären', text: `${bl[i - 1][bl[i - 1].length - 1].label} → ${b[0].label}` });
+        for (const s of b) e.push({ art: 'spiel', zeit: zeit(s), team: s.label, gegner: s.gast, zeile2: `Kampfgericht: ${kgText(s)}${s.liga ? ' · ' + s.liga : ''}` });
+      });
+      if (mitDienst && !einTeam) e.push({ art: 'dienst', icon: '🔧', label: bl.length > 1 && bl[bl.length - 1].length === 1 ? 'Aufbau, Abbau & Abschließen' : 'Abbau & Abschließen', text: sp[sp.length - 1].label });
+      bilder.push({ name: `${KURZ_HALLE[h] || h} – ${wt}`, canvas: zeichneBild(`${KURZ_HALLE[h] || h} – ${wt}`, datumLang(t), e) });
+    }
+  }
+  if (d.aus.length) {
+    const e = [];
+    for (const t of [...new Set(d.aus.map(s => s.datum))]) {
+      e.push({ art: 'tag', text: datumLang(t) });
+      for (const s of d.aus.filter(s => s.datum === t))
+        e.push({ art: 'spiel', aus: true, zeit: zeit(s), team: s.label, gegner: s.heim, zeile2: offen(s.halle) ? 'Halle noch offen' : `${s.halle}${s.adresse ? ' · ' + s.adresse : ''}` });
+    }
+    const von = new Date(ORGA_MO + 'T12:00:00'), bis = new Date(d.bis + 'T12:00:00');
+    bilder.push({ name: 'Auswärtsspiele', canvas: zeichneBild('Auswärtsspiele', `${von.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} – ${bis.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`, e) });
+  }
+  return bilder;
+}
+async function orgaBilderZeigen() {
+  const box = $('#om-bilder'); if (!box) return;
+  try { await document.fonts.load("800 40px 'Barlow Condensed'"); await document.fonts.load("600 30px Barlow"); } catch {}
+  const bilder = orgaBilder();
+  box.innerHTML = bilder.length ? '' : '<p class="small">In diesem Zeitraum gibt es keine Spiele.</p>';
+  for (const b of bilder) {
+    const fig = document.createElement('figure'); fig.className = 'om-bild';
+    const url = b.canvas.toDataURL('image/png'), datei = `Coach-Info ${b.name}.png`.replace(/[\/\\:]/g, '-');
+    fig.innerHTML = `<img alt="${esc(b.name)}" src="${url}"><figcaption>${esc(b.name)} <a download="${esc(datei)}" href="${url}">Herunterladen</a></figcaption>`;
+    box.appendChild(fig);
+  }
+  ORGA_BILDER = bilder;
+}
+let ORGA_BILDER = [];
+async function orgaBilderTeilen() {
+  const msg = $('#om-msg');
+  const files = await Promise.all(ORGA_BILDER.map(b => new Promise(r => b.canvas.toBlob(bl => r(new File([bl], `Coach-Info ${b.name}.png`.replace(/[\/\\:]/g, '-'), { type: 'image/png' })), 'image/png'))));
+  if (navigator.canShare?.({ files })) {
+    try { await navigator.share({ files, text: orgaKurztext() }); } catch {}
+  } else {
+    files.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
+    msg.className = 'imp-msg'; msg.textContent = 'Teilen geht hier nicht – Bilder wurden heruntergeladen.';
+  }
+}
+const orgaKurztext = () => { const v = orgaVorlage(); return `Hallo Coaches, hier die Infos fürs Wochenende.${v.cloud ? `\nAufbau-Anleitung: ${v.cloud}` : ''}\nBitte beachtet eure KG-Ansetzungen!`; };
+
 function renderOrgamail() {
   if ($('#om-box')) return;
   const box = document.createElement('details');
@@ -716,6 +855,10 @@ function renderOrgamail() {
       <div class="imp-form" id="om-felder"></div>
       <div class="imp-actions"><button type="button" class="primary" id="om-kopieren">Mail kopieren</button><button type="button" id="om-speichern">Texte als Vorlage speichern</button><span class="imp-msg" id="om-msg"></span></div>
       <p class="om-warn" id="om-warn"></p>
+      <h3 class="om-h">Bilder für Mail oder Coaches-Gruppe</h3>
+      <div class="imp-actions"><button type="button" class="primary" id="om-teilen">Bilder teilen</button><button type="button" id="om-text">Kurztext kopieren</button></div>
+      <div class="om-bilder" id="om-bilder"></div>
+      <h3 class="om-h">Mailtext mit Tabellen</h3>
       <div class="om-vorschau" id="om-vorschau"></div>
     </div>`;
   const vor = $('#vb-box') || $('#ans-box') || $('#skg-box') || $('#pw-box');
@@ -724,6 +867,10 @@ function renderOrgamail() {
   box.addEventListener('toggle', () => { if (box.open) orgaFelder(); });
   $('#om-zurueck').addEventListener('click', () => { ORGA_MO = plusTage(ORGA_MO, -7); orgaFelder(); });
   $('#om-vor').addEventListener('click', () => { ORGA_MO = plusTage(ORGA_MO, 7); orgaFelder(); });
+  $('#om-teilen').addEventListener('click', orgaBilderTeilen);
+  $('#om-text').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(orgaKurztext()); $('#om-msg').className = 'imp-msg'; $('#om-msg').textContent = 'Kurztext kopiert.'; } catch {}
+  });
   $('#om-kopieren').addEventListener('click', async () => {
     const { html, text } = orgaBauen(), msg = $('#om-msg');
     try {
@@ -744,7 +891,7 @@ function renderOrgamail() {
       const h = t.dataset.halle, dienst = hallendienst(d.heim[h]);
       hallen[h] = dienst && t.value.includes(dienst) ? t.value.replace(dienst, '{hallendienst}') : t.value;
     });
-    const v = { anrede: $('#om-anrede').value, schluss: $('#om-schluss').value, hallen };
+    const v = { anrede: $('#om-anrede').value, schluss: $('#om-schluss').value, cloud: $('#om-cloud').value.trim(), hallen };
     try {
       const { doc, setDoc, serverTimestamp } = fb.fs;
       await setDoc(doc(fb.db, 'notizen', '_orgamail'), { text: JSON.stringify(v), geaendert: serverTimestamp() });

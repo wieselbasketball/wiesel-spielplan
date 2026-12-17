@@ -813,7 +813,7 @@ function zeichneBild(titel, unter, spalten) {
   ctx.fillStyle = '#111'; ctx.fillRect(0, H - 100, BW, 100);
   ctx.font = F(700, 34); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle';
   ctx.fillText('spielplan.wieselplus.de', PAD, H - 50);
-  ctx.textAlign = 'right'; ctx.fillStyle = '#C8102E'; ctx.fillText('GEMEINSAM. STARK.', BW - PAD, H - 50); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   return c;
 }
 // Putbusser (Minis): feste Slots 09:00 und 11:00 mit je zwei Spielen parallel; freie Plätze grau; ohne KG
@@ -863,7 +863,7 @@ function zeichnePutbusser(titel, unter, tage) {
   });
   ctx.fillStyle = '#111'; ctx.fillRect(0, H - 100, BW, 100);
   ctx.font = F(700, 34); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText('spielplan.wieselplus.de', PAD, H - 50);
-  ctx.textAlign = 'right'; ctx.fillStyle = '#C8102E'; ctx.fillText('GEMEINSAM. STARK.', BW - PAD, H - 50); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   return c;
 }
 function orgaBilder(mo = ORGA_MO) {

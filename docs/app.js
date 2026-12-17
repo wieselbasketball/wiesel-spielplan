@@ -969,12 +969,12 @@ function renderOrgamail() {
       <div class="om-nav"><button type="button" id="om-zurueck" aria-label="Woche zurück">◀</button><b id="om-woche"></b><button type="button" id="om-vor" aria-label="Woche vor">▶</button></div>
       <p class="small">Tabellen kommen aus dem Spielplan, Kampfgerichte aus der Einteilung. Wer auf- und abschließt, ist vorausgefüllt (erstes bzw. letztes Heimteam des Tages) – bitte prüfen. Texte hier ändern, dann kopieren und in die Mail einfügen.</p>
       <div class="imp-form" id="om-felder"></div>
-      <div class="imp-actions"><button type="button" class="primary" id="om-kopieren">Mail mit Bildern kopieren</button><button type="button" id="om-speichern">Texte als Vorlage speichern</button><span class="imp-msg" id="om-msg"></span></div>
+      <div class="imp-actions"><button type="button" class="primary" id="om-kopieren">Mail mit Bildern kopieren</button><button type="button" id="om-kopieren-tab">Mail nur mit Tabellen kopieren</button><button type="button" id="om-speichern">Texte als Vorlage speichern</button><span class="imp-msg" id="om-msg"></span></div>
       <p class="om-warn" id="om-warn"></p>
       <h3 class="om-h">Bilder für Mail oder Coaches-Gruppe</h3>
       <div class="imp-actions"><button type="button" class="primary" id="om-teilen">Bilder teilen</button><button type="button" id="om-alle">Alle Bilder herunterladen</button><button type="button" id="om-text">Kurztext kopieren</button></div>
       <div class="om-bilder" id="om-bilder"></div>
-      <h3 class="om-h">Mailtext mit Tabellen</h3>
+      <h3 class="om-h">Mailtext mit Tabellen (Vorschau für „Mail nur mit Tabellen kopieren“)</h3>
       <div class="om-vorschau" id="om-vorschau"></div>
     </div>`;
   const vor = $('#vb-box') || $('#ans-box') || $('#skg-box') || $('#pw-box');
@@ -983,6 +983,14 @@ function renderOrgamail() {
   box.addEventListener('toggle', () => { if (box.open) orgaFelder(); });
   $('#om-zurueck').addEventListener('click', () => { ORGA_MO = plusTage(ORGA_MO, -7); orgaFelder(); });
   $('#om-vor').addEventListener('click', () => { ORGA_MO = plusTage(ORGA_MO, 7); orgaFelder(); });
+  $('#om-kopieren-tab').addEventListener('click', async () => {
+    const { html, text } = orgaBauen(), msg = $('#om-msg');
+    try {
+      if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
+      else await navigator.clipboard.writeText(text);
+      msg.className = 'imp-msg'; msg.textContent = 'Mail mit Tabellen kopiert – jetzt einfügen.';
+    } catch { msg.className = 'imp-msg err'; msg.textContent = 'Kopieren ging nicht – bitte die Vorschau unten markieren und Strg+C drücken.'; }
+  });
   $('#om-teilen').addEventListener('click', orgaBilderTeilen);
   $('#om-alle').addEventListener('click', () => $('#om-bilder').querySelectorAll('a[download]').forEach((a, i) => setTimeout(() => a.click(), i * 300)));
   $('#om-text').addEventListener('click', async () => {

@@ -727,6 +727,33 @@ function renderOrgamail() {
   });
 }
 
+// ---------- Admin-Menü: eine Leiste statt untereinander gestapelter Kästen ----------
+// Die Kästen bleiben <details>; die Leiste öffnet immer genau einen davon (nochmal klicken = zu).
+const ADMIN_MENU = [['imp', '＋', 'Spiele hinzufügen'], ['om-box', '✉️', 'Orgamail'], ['vb-box', '⏳', 'Vorbehalt'],
+  ['ans-box', '📊', 'Ansetzungen'], ['skg-box', '🧑‍⚖️', 'KG selbst eintragen'], ['pw-box', '🔑', 'Passwörter']];
+function renderAdminMenu() {
+  const note = $('#note');
+  if (!note || $('#admin-menu')) return;
+  const boxen = ADMIN_MENU.filter(([id]) => $('#' + id));
+  const nav = document.createElement('nav');
+  nav.id = 'admin-menu'; nav.className = 'admin-menu'; nav.setAttribute('aria-label', 'Admin-Funktionen');
+  nav.innerHTML = boxen.map(([id, ic, t]) => `<button type="button" data-box="${id}" aria-pressed="false"><span class="ic">${ic}</span>${t}${id === 'vb-box' ? ' <span class="am-zahl" id="am-vb"></span>' : ''}</button>`).join('');
+  const erste = $('#' + boxen[0][0]);
+  note.insertBefore(nav, erste);
+  note.classList.add('mit-menu');
+  const sync = () => nav.querySelectorAll('[data-box]').forEach(b => b.setAttribute('aria-pressed', String(!!$('#' + b.dataset.box)?.open)));
+  nav.addEventListener('click', e => {
+    const b = e.target.closest('[data-box]'); if (!b) return;
+    const ziel = $('#' + b.dataset.box), auf = !ziel.open;
+    boxen.forEach(([id]) => { const d = $('#' + id); if (d && d !== ziel && d.open) d.open = false; });
+    ziel.open = auf; sync();
+  });
+  boxen.forEach(([id]) => $('#' + id).addEventListener('toggle', sync));
+  // Zähler „auf Vorbehalt“ aus dem Kasten in die Leiste spiegeln
+  const z = $('#vb-zahl'), az = $('#am-vb');
+  if (z && az) { const k = () => { az.textContent = z.textContent; }; k(); new MutationObserver(k).observe(z, { childList: true, characterData: true, subtree: true }); }
+}
+
 // ---------- Passwörter ändern (nur Admin) ----------
 // ---------- Ansetzungen: wie oft macht jedes Team Kampfgericht? (für eine faire Verteilung) ----------
 function renderAnsetzungen() {
@@ -1068,7 +1095,7 @@ async function initFirebase(standText) {
       update();
     }, err => console.warn('Notizen nicht lesbar (Firestore-Regeln für „notizen“ ergänzen?):', err));
     fb.unsub = () => { unsubSpiele(); unsubKg(); unsubNotiz(); };
-    if (MODE === 'admin') { renderImport(); renderSelbstKg(); renderAnsetzungen(); renderVorbehalt(); renderOrgamail(); renderPasswort(); }
+    if (MODE === 'admin') { renderImport(); renderSelbstKg(); renderAnsetzungen(); renderVorbehalt(); renderOrgamail(); renderPasswort(); renderAdminMenu(); }
     if (!Object.keys(COACHES).length) loadCoaches();
     update();
   });

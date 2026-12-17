@@ -233,3 +233,16 @@ table.ans .bar { width:30%; } table.ans .bar span { display:block; height:8px; b
 .om-vorschau { border:1px dashed var(--line); border-radius:8px; padding:10px 12px; background:#fafafa; overflow-x:auto; }
 .om-vorschau p { margin:0 0 10px; }
 .om-vorschau table { margin:0 0 12px; background:#fff; }
+
+/* Admin-Menüleiste */
+.admin-menu { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+.admin-menu button { font:inherit; font-size:14px; font-weight:600; display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--black); cursor:pointer; }
+.admin-menu button:hover { border-color:#999; }
+.admin-menu button[aria-pressed=true] { background:var(--black); color:#fff; border-color:var(--black); }
+.admin-menu .ic { font-size:15px; line-height:1; }
+.admin-menu .am-zahl:empty { display:none; }
+.admin-menu .am-zahl { background:#f59e0b; color:#111; border-radius:10px; padding:0 7px; font-size:12px; }
+#note.mit-menu > details.imp:not([open]) { display:none; }
+#note.mit-menu > details.imp > summary { display:none; }
+#note.mit-menu > details.imp[open] { margin-bottom:14px; }
+@media (max-width:520px){ .admin-menu button { flex:1 1 calc(50% - 6px); justify-content:flex-start; } }

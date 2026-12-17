@@ -11,7 +11,7 @@
  * dafür das Skript im <head> laden (vor dem DBB-Lader).
  *
  * Optional: data-anzahl="5" (Team: so viele kommende Spiele zeigen, Rest aufklappbar)
- *           data-letzte="8" (Startseite: Umschalter „Letzte Spiele“ mit den letzten 8 Spielen aller Teams samt Ergebnis)
+ *           data-letzte="8" (Startseite, Standard 8, "0" = aus: Umschalter „Letzte Spiele“ mit den letzten 8 Spielen aller Teams samt Ergebnis)
  * Daten: data/spiele.json (täglicher Abruf) + selbst eingetragene Spiele aus dem Portal. Kein Kampfgericht, keine Namen.
  */
 (function () {
@@ -143,7 +143,7 @@
     return '<div class="wsp-h">Letzte Spiele</div>' + vorbei.map(function (s) { return row(s, true); }).join('');
   }
   function heim(el, spiele) {
-    var n = parseInt(el.getAttribute('data-letzte'), 10) || 0, ansicht = 'next';
+    var l = el.getAttribute('data-letzte'), n = l == null ? 8 : (parseInt(l, 10) || 0), ansicht = 'next'; // Standard 8, data-letzte="0" = aus
     var fuss = '<div class="wsp-foot"><a href="' + BASIS + '" target="_blank" rel="noopener">Alle Spiele im Spielplan ↗</a></div>';
     function zeichne() {
       var tabs = n ? '<div class="wsp-tabs" role="group">' + [['next', 'Nächste Heimspiele'], ['last', 'Letzte Spiele']].map(function (t) {

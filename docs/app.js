@@ -621,9 +621,7 @@ function orgaDaten() {
     .sort((a, b) => a.datum.localeCompare(b.datum) || zeit(a).localeCompare(zeit(b)));
   const heim = {}, reihen = ['Wiesenstraße', 'Putbusser Straße'];
   for (const s of woche.filter(s => s.heimspiel)) { const h = offen(s.halle) ? 'Halle offen' : s.halle; (heim[h] = heim[h] || []).push(s); }
-  // Die beiden Heimhallen stehen immer in der Mail (auch ohne Spiele), weitere Hallen nur bei Spielen
-  for (const h of reihen) heim[h] = heim[h] || [];
-  const hallen = [...reihen, ...Object.keys(heim).filter(h => !reihen.includes(h)).sort()];
+  const hallen = [...reihen.filter(h => heim[h]), ...Object.keys(heim).filter(h => !reihen.includes(h)).sort()];
   return { bis, heim, hallen, aus: woche.filter(s => !s.heimspiel) };
 }
 // Lücke > 2,5 h zwischen zwei Anwurfzeiten = Halle zwischendurch leer → Schlüsselübergabe klären
@@ -664,7 +662,6 @@ function orgaBauen() {
   teile.push({ t: feld('om-anrede') });
   for (const h of d.hallen) {
     teile.push({ t: `Heimspiele in der ${h}:` });
-    if (!d.heim[h].length) { teile.push({ t: 'Keine Heimspiele.' }); teile.push({ t: feld('om-h-' + h) }); continue; }
     // Kampfgericht-Spalte nur, wenn in dieser Halle mindestens ein KG eingetragen ist (Minis meist ohne)
     const mitKg = d.heim[h].some(s => KG[s.id]);
     teile.push({ tab: orgaTabelle(['Datum', 'Halle', 'Nr.', 'Liga', 'Heim', 'Gast', ...(mitKg ? ['Kampfgericht'] : [])],
@@ -692,8 +689,8 @@ function orgaFelder() {
   const von = new Date(ORGA_MO + 'T12:00:00'), bis = new Date(d.bis + 'T12:00:00');
   $('#om-woche').textContent = `Woche ${von.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} – ${bis.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
   $('#om-felder').innerHTML = `<label class="wide">Anrede und Einleitung<textarea id="om-anrede" rows="3">${esc(v.anrede)}</textarea></label>
-    ${d.hallen.map(h => `<label class="wide">Hinweise ${esc(h)} <span class="small">(unter der Tabelle)</span><textarea id="om-h-${esc(h)}" data-halle="${esc(h)}" rows="6">${esc((v.hallen[h] ?? '').replace('{hallendienst}', d.heim[h].length ? hallendienst(d.heim[h]) : '').trim())}</textarea></label>`).join('')}
-    
+    ${d.hallen.map(h => `<label class="wide">Hinweise ${esc(h)} <span class="small">(unter der Tabelle)</span><textarea id="om-h-${esc(h)}" data-halle="${esc(h)}" rows="6">${esc((v.hallen[h] ?? '').replace('{hallendienst}', hallendienst(d.heim[h])))}</textarea></label>`).join('')}
+    ${d.hallen.length ? '' : '<p class="wide small">In dieser Woche gibt es keine Heimspiele.</p>'}
     <label class="wide">Schluss und Gruß<textarea id="om-schluss" rows="4">${esc(v.schluss)}</textarea></label>`;
   $('#om-felder').querySelectorAll('textarea').forEach(t => t.addEventListener('input', orgaVorschau));
   orgaVorschau();
@@ -734,8 +731,7 @@ function renderOrgamail() {
     const hallen = { ...alt.hallen };
     // Hallendienst-Zeilen wieder durch den Platzhalter ersetzen, damit sie jede Woche neu berechnet werden
     $('#om-felder').querySelectorAll('textarea[data-halle]').forEach(t => {
-      const h = t.dataset.halle; if (!d.heim[h].length) return; // ohne Spiele: Vorlage dieser Halle unverändert lassen
-      const dienst = hallendienst(d.heim[h]);
+      const h = t.dataset.halle, dienst = hallendienst(d.heim[h]);
       hallen[h] = dienst && t.value.includes(dienst) ? t.value.replace(dienst, '{hallendienst}') : t.value;
     });
     const v = { anrede: $('#om-anrede').value, schluss: $('#om-schluss').value, hallen };

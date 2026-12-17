@@ -729,40 +729,24 @@ function rundRect(ctx, x, y, w, h, r, fill, stroke) {
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.stroke(); }
 }
-// eintraege: [{art:'dienst'|'spiel'|'schluessel'|'tag', ...}]
-function zeichneBild(titel, unter, eintraege) {
-  const W = 1080, PAD = 56, LX = 150, KX = 230, KW = W - KX - PAD;
-  const hoehe = e => e.art === 'spiel' ? 150 : e.art === 'tag' ? 84 : 104;
-  const H = 300 + eintraege.reduce((n, e) => n + hoehe(e) + 22, 0) + 140;
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const ctx = c.getContext('2d'), F = (w, s, f = "'Barlow Condensed'") => `${w} ${s}px ${f}, Barlow, Arial, sans-serif`;
-  ctx.fillStyle = '#f4f4f4'; ctx.fillRect(0, 0, W, H);
-  // Kopf
-  ctx.fillStyle = '#111'; ctx.fillRect(0, 0, W, 250);
-  ctx.fillStyle = '#C8102E'; ctx.fillRect(0, 250, W, 10);
-  ctx.textBaseline = 'alphabetic';
-  ctx.font = F(800, 38); ctx.fillStyle = '#fff'; ctx.fillText('WEDDINGER', PAD, 82);
-  const ww = ctx.measureText('WEDDINGER ').width; ctx.fillStyle = '#C8102E'; ctx.fillText('WIESEL · COACH-INFO', PAD + ww, 82);
-  ctx.font = F(800, 92); ctx.fillStyle = '#fff'; ctx.fillText(bildText(ctx, titel.toUpperCase(), W - 2 * PAD), PAD, 175);
-  ctx.font = F(600, 36, 'Barlow'); ctx.fillStyle = '#bbb'; ctx.fillText(unter, PAD, 225);
-  // Zeitstrahl
-  let y = 300;
-  const y0 = y;
-  ctx.fillStyle = '#C8102E'; ctx.fillRect(LX - 4, y0 - 10, 8, H - y0 - 150);
-  ctx.beginPath(); ctx.moveTo(LX - 18, H - 165); ctx.lineTo(LX + 18, H - 165); ctx.lineTo(LX, H - 138); ctx.closePath(); ctx.fill();
+// Ein Bild mit einer oder mehreren Spalten (z. B. Samstag | Sonntag). spalten: [{kopf, eintraege, weiter}]
+// eintraege: [{art:'dienst'|'spiel'|'schluessel'|'tag', ...}]; weiter = Pfeil von dieser Spalte zur nächsten (Aufbau bleibt stehen)
+const BILD_F = (w, s, f = "'Barlow Condensed'") => `${w} ${s}px ${f}, Barlow, Arial, sans-serif`;
+const eintragHoehe = e => e.art === 'spiel' ? 150 : e.art === 'tag' ? 84 : 104;
+function zeichneSpalte(ctx, x0, y, eintraege) {
+  const W = 1080, PAD = 56, LX = x0 + 150, KX = x0 + 230, KW = W - 230 - PAD, F = BILD_F;
+  const yStart = y;
   for (const e of eintraege) {
-    const h = hoehe(e);
+    const h = eintragHoehe(e);
     if (e.art === 'tag') {
-      rundRect(ctx, PAD, y + 8, W - 2 * PAD, h - 16, 14, '#111');
-      ctx.font = F(800, 44); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(e.text.toUpperCase(), PAD + 28, y + h / 2); ctx.textBaseline = 'alphabetic';
+      rundRect(ctx, x0 + PAD, y + 8, W - 2 * PAD, h - 16, 14, '#111');
+      ctx.font = F(800, 44); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(e.text.toUpperCase(), x0 + PAD + 28, y + h / 2); ctx.textBaseline = 'alphabetic';
     } else if (e.art === 'spiel') {
-      // Uhrzeit im Kreis auf dem Strahl
       ctx.beginPath(); ctx.arc(LX, y + h / 2, 62, 0, 2 * Math.PI); ctx.fillStyle = '#C8102E'; ctx.fill();
       ctx.font = F(800, e.zeit.length > 5 ? 30 : 42); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(e.zeit, LX, y + h / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       rundRect(ctx, KX, y, KW, h, 18, '#fff');
       ctx.fillStyle = e.aus ? '#111' : '#C8102E'; ctx.fillRect(KX, y + 18, 8, h - 36);
-      // Team-Badge + Gegner
       ctx.font = F(800, 44); const tb = ctx.measureText(e.team).width + 32;
       rundRect(ctx, KX + 32, y + 22, tb, 60, 10, e.aus ? '#111' : '#C8102E');
       ctx.fillStyle = '#fff'; ctx.fillText(e.team, KX + 48, y + 68);
@@ -776,35 +760,84 @@ function zeichneBild(titel, unter, eintraege) {
       ctx.beginPath(); ctx.arc(LX, y + h / 2, 30, 0, 2 * Math.PI); ctx.fillStyle = gelb ? '#EAB308' : '#111'; ctx.fill();
       ctx.font = '34px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(e.icon, LX, y + h / 2 + 2); ctx.textAlign = 'left';
-      ctx.font = F(600, 28, 'Barlow'); ctx.fillStyle = '#555'; ctx.fillText(e.label, KX + 32, y + 36);
+      ctx.font = F(600, 28, 'Barlow'); ctx.fillStyle = '#555'; ctx.fillText(bildText(ctx, e.label, KW - 64), KX + 32, y + 36);
       ctx.font = F(800, 46); ctx.fillStyle = '#111'; ctx.fillText(bildText(ctx, e.text, KW - 64), KX + 32, y + 76);
       ctx.textBaseline = 'alphabetic';
     }
     y += h + 22;
   }
-  // Fuß
-  ctx.fillStyle = '#111'; ctx.fillRect(0, H - 100, W, 100);
+  return { yStart, yEnde: y, LX };
+}
+function zeichneBild(titel, unter, spalten) {
+  const W = 1080, PAD = 56, KOPF = 260, SK = 100; // SK = Spaltenkopf (Tag)
+  const mitKopf = spalten.length > 1;
+  const hoehe = sp => sp.eintraege.reduce((n, e) => n + eintragHoehe(e) + 22, 0);
+  const inhalt = Math.max(...spalten.map(hoehe));
+  const H = KOPF + 50 + (mitKopf ? SK + 40 : 0) + inhalt + 60 + 100;
+  const c = document.createElement('canvas'); c.width = W * spalten.length; c.height = H;
+  const ctx = c.getContext('2d'), F = BILD_F, BW = c.width;
+  ctx.fillStyle = '#f4f4f4'; ctx.fillRect(0, 0, BW, H);
+  ctx.fillStyle = '#111'; ctx.fillRect(0, 0, BW, 250);
+  ctx.fillStyle = '#C8102E'; ctx.fillRect(0, 250, BW, 10);
+  ctx.font = F(800, 38); ctx.fillStyle = '#fff'; ctx.fillText('WEDDINGER', PAD, 82);
+  const ww = ctx.measureText('WEDDINGER ').width; ctx.fillStyle = '#C8102E'; ctx.fillText('WIESEL · COACH-INFO', PAD + ww, 82);
+  ctx.font = F(800, 92); ctx.fillStyle = '#fff'; ctx.fillText(bildText(ctx, titel.toUpperCase(), BW - 2 * PAD), PAD, 175);
+  ctx.font = F(600, 36, 'Barlow'); ctx.fillStyle = '#bbb'; ctx.fillText(unter, PAD, 225);
+  const yTop = KOPF + 40;
+  const res = spalten.map((sp, i) => {
+    const x0 = i * W; let y = yTop;
+    if (mitKopf) {
+      rundRect(ctx, x0 + PAD, y, W - 2 * PAD, SK, 16, '#111');
+      ctx.font = F(800, 52); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(sp.kopf.toUpperCase(), x0 + PAD + 30, y + SK / 2 + 2); ctx.textBaseline = 'alphabetic';
+      y += SK + 40;
+    }
+    const lx = x0 + 150;
+    ctx.fillStyle = '#C8102E'; ctx.fillRect(lx - 4, y - 10, 8, hoehe(sp) + 10);
+    return zeichneSpalte(ctx, x0, y, sp.eintraege);
+  });
+  // Pfeile: Ende jeder Spalte; mit „weiter“ zurück nach oben in die nächste Spalte
+  res.forEach((r, i) => {
+    ctx.fillStyle = ctx.strokeStyle = '#C8102E';
+    if (spalten[i].weiter && res[i + 1]) {
+      const n = res[i + 1], xm = i * W + W - 28, yu = r.yEnde + 10, yo = yTop - 22;
+      ctx.lineWidth = 8; ctx.lineJoin = 'round'; ctx.beginPath();
+      ctx.moveTo(r.LX, r.yEnde - 22); ctx.lineTo(r.LX, yu); ctx.lineTo(xm, yu); ctx.lineTo(xm, yo); ctx.lineTo(n.LX, yo); ctx.lineTo(n.LX, yTop - 4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(n.LX - 18, yTop - 6); ctx.lineTo(n.LX + 18, yTop - 6); ctx.lineTo(n.LX, yTop + 20); ctx.closePath(); ctx.fill();
+      ctx.font = F(700, 28, 'Barlow'); ctx.fillStyle = '#C8102E'; ctx.textAlign = 'right';
+      ctx.fillText('Aufbau bleibt stehen', xm - 20, yu - 14); ctx.textAlign = 'left';
+    } else {
+      ctx.beginPath(); ctx.moveTo(r.LX - 18, r.yEnde - 22); ctx.lineTo(r.LX + 18, r.yEnde - 22); ctx.lineTo(r.LX, r.yEnde + 5); ctx.closePath(); ctx.fill();
+    }
+  });
+  ctx.fillStyle = '#111'; ctx.fillRect(0, H - 100, BW, 100);
   ctx.font = F(700, 34); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle';
   ctx.fillText('spielplan.wieselplus.de', PAD, H - 50);
-  ctx.textAlign = 'right'; ctx.fillStyle = '#C8102E'; ctx.fillText('GEMEINSAM. STARK.', W - PAD, H - 50); ctx.textAlign = 'left';
+  ctx.textAlign = 'right'; ctx.fillStyle = '#C8102E'; ctx.fillText('GEMEINSAM. STARK.', BW - PAD, H - 50); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   return c;
 }
 function orgaBilder() {
   const d = orgaDaten(), v = orgaVorlage(), bilder = [];
   const datumLang = t => { const x = new Date(t + 'T12:00:00'); return `${WOTAG_LANG[x.getDay()]}, ${x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`; };
+  const kurzTag = t => { const x = new Date(t + 'T12:00:00'); return `${WOTAG_LANG[x.getDay()]}, ${x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}`; };
   for (const h of d.hallen) {
     const mitDienst = (v.hallen[h] ?? '').includes('{hallendienst}');
-    for (const t of [...new Set(d.heim[h].map(s => s.datum))]) {
-      const sp = d.heim[h].filter(s => s.datum === t), e = [], wt = WOTAG_LANG[new Date(t + 'T12:00:00').getDay()];
-      const bl = orgaBloecke(sp), einTeam = sp.every(s => s.label === sp[0].label);
-      if (mitDienst) e.push({ art: 'dienst', icon: '🔧', label: einTeam ? 'Aufschließen, Aufbau, Abbau & Abschließen' : 'Aufschließen & Aufbau', text: sp[0].label });
+    const tage = [...new Set(d.heim[h].map(s => s.datum))];
+    const spalten = tage.map((t, ti) => {
+      const sp = d.heim[h].filter(s => s.datum === t), e = [];
+      const { bloecke: bl, einTeam, aufbau, abbau } = dienstInfo(sp);
+      const auf = aufbau ? 'Aufschließen & Aufbau' : 'Aufschließen (Aufbau steht vom Vortag)';
+      const ab = abbau ? 'Abbau & Abschließen' : 'Abschließen (nicht abbauen)';
+      if (mitDienst) e.push({ art: 'dienst', icon: '🔧', label: einTeam ? `Aufschließen${aufbau ? ', Aufbau' : ''}${abbau ? ', Abbau' : ''} & Abschließen` : auf, text: sp[0].label });
       bl.forEach((b, i) => {
         if (i && mitDienst) e.push({ art: 'schluessel', icon: '🔑', label: 'Schlüsselübergabe klären', text: `${bl[i - 1][bl[i - 1].length - 1].label} → ${b[0].label}` });
         for (const s of b) e.push({ art: 'spiel', zeit: zeit(s), team: s.label, gegner: s.gast, zeile2: `Kampfgericht: ${kgText(s)}${s.liga ? ' · ' + s.liga : ''}` });
       });
-      if (mitDienst && !einTeam) e.push({ art: 'dienst', icon: '🔧', label: bl.length > 1 && bl[bl.length - 1].length === 1 ? 'Aufbau, Abbau & Abschließen' : 'Abbau & Abschließen', text: sp[sp.length - 1].label });
-      bilder.push({ name: `${KURZ_HALLE[h] || h} – ${wt}`, canvas: zeichneBild(`${KURZ_HALLE[h] || h} – ${wt}`, datumLang(t), e) });
-    }
+      if (mitDienst && !einTeam) e.push({ art: 'dienst', icon: abbau ? '🔧' : '🔒', label: ab, text: sp[sp.length - 1].label });
+      return { kopf: kurzTag(t), eintraege: e, weiter: mitDienst && !abbau && tage[ti + 1] === plusTage(t, 1) };
+    });
+    if (!spalten.length) continue;
+    const name = KURZ_HALLE[h] || h;
+    bilder.push({ name, canvas: zeichneBild(name, spalten.length === 1 ? datumLang(tage[0]) : spalten.map(s => s.kopf).join(' + '), spalten) });
   }
   if (d.aus.length) {
     const e = [];
@@ -814,7 +847,7 @@ function orgaBilder() {
         e.push({ art: 'spiel', aus: true, zeit: zeit(s), team: s.label, gegner: s.heim, zeile2: offen(s.halle) ? 'Halle noch offen' : `${s.halle}${s.adresse ? ' · ' + s.adresse : ''}` });
     }
     const von = new Date(ORGA_MO + 'T12:00:00'), bis = new Date(d.bis + 'T12:00:00');
-    bilder.push({ name: 'Auswärtsspiele', canvas: zeichneBild('Auswärtsspiele', `${von.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} – ${bis.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`, e) });
+    bilder.push({ name: 'Auswärtsspiele', canvas: zeichneBild('Auswärtsspiele', `${von.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} – ${bis.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`, [{ eintraege: e }]) });
   }
   return bilder;
 }

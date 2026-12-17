@@ -605,12 +605,14 @@ const ORGA_STANDARD = {
   },
   schluss: 'Viel Spaß und Erfolg euch allen!\n\nFreundlicher Gruß,\n\nSamuel',
 };
-let ORGA_MO = null; // Montag der gewählten Woche (YYYY-MM-DD)
+let ORGA_MO = null; // Freitag des gewählten Zeitraums Fr–Do (YYYY-MM-DD)
 const orgaVorlage = () => { try { const v = JSON.parse(NOTIZ._orgamail || 'null'); return v ? { ...ORGA_STANDARD, ...v, hallen: { ...ORGA_STANDARD.hallen, ...(v.hallen || {}) } } : ORGA_STANDARD; } catch { return ORGA_STANDARD; } };
 const isoTag = d => d.toLocaleDateString('sv-SE');
 const plusTage = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoTag(d); };
 // Standard: Woche des nächsten Sonntags ab heute (So zählt noch zum laufenden Wochenende)
-function orgaStartMontag() { const d = new Date(heute + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoTag(d); }
+// Zeitraum: Freitag bis Donnerstag (Wochenende + Wochentagsspiele danach, bis zur nächsten Orgamail).
+// Standard: von Fr–So das laufende Wochenende, sonst das kommende.
+function orgaStartMontag() { const d = new Date(heute + 'T12:00:00'); const wt = d.getDay(); d.setDate(d.getDate() + (wt >= 5 ? 5 - wt : wt === 0 ? -2 : 5 - wt)); return isoTag(d); }
 const WOTAG_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const datumDE = s => { const [y, m, d] = s.datum.split('-'); return `${d}.${m}.${y}${zeit(s) === 'offen' ? '' : ' ' + s.zeit}`; };
 const kgText = s => !KG[s.id] ? 'offen' : VB.has(String(s.id)) ? 'offen' : KG[s.id];
@@ -687,7 +689,7 @@ function orgaVorschau() {
 function orgaFelder() {
   const v = orgaVorlage(), d = orgaDaten();
   const von = new Date(ORGA_MO + 'T12:00:00'), bis = new Date(d.bis + 'T12:00:00');
-  $('#om-woche').textContent = `Woche ${von.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} – ${bis.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+  $('#om-woche').textContent = `${TAGE[von.getDay()]} ${von.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} – ${TAGE[bis.getDay()]} ${bis.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
   $('#om-felder').innerHTML = `<label class="wide">Anrede und Einleitung<textarea id="om-anrede" rows="3">${esc(v.anrede)}</textarea></label>
     ${d.hallen.map(h => `<label class="wide">Hinweise ${esc(h)} <span class="small">(unter der Tabelle)</span><textarea id="om-h-${esc(h)}" data-halle="${esc(h)}" rows="6">${esc((v.hallen[h] ?? '').replace('{hallendienst}', hallendienst(d.heim[h])))}</textarea></label>`).join('')}
     ${d.hallen.length ? '' : '<p class="wide small">In dieser Woche gibt es keine Heimspiele.</p>'}

@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-19T15:24:29.921Z",
+ "stand": "2026-12-19T16:55:54.342Z",
  "clubId": 1588,
  "teams": 29,
  "anzahl": 499,
@@ -5685,7 +5685,7 @@
    "heim": "Weddinger Wiesel 4",
    "gast": "Berliner SV 92 1",
    "heimspiel": true,
-   "ergebnis": null,
+   "ergebnis": "70:65",
    "abgesagt": false,
    "verzicht": false,
    "halle": "Wiesenstraße",

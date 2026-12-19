@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-19T17:43:45.806Z",
+ "stand": "2026-12-19T20:00:49.546Z",
  "clubId": 1588,
  "teams": 29,
  "anzahl": 499,
@@ -5709,7 +5709,7 @@
    "heim": "Weddinger Wiesel",
    "gast": "USV Potsdam",
    "heimspiel": true,
-   "ergebnis": null,
+   "ergebnis": "75:93",
    "abgesagt": false,
    "verzicht": false,
    "halle": "Wiesenstraße",

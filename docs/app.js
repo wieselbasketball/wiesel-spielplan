@@ -155,20 +155,27 @@ function notizEvents() {
 // Halle am Spiel (Ansicht „Zeitlich“ – dort gibt es keine Hallen-Überschriften)
 const hallenTag = s => { const m = maps(s), h = offen(s.halle) ? 'Halle offen' : s.halle;
   return `<span class="hallen-tag">${m ? `<a href="${m}" target="_blank" rel="noopener">${esc(h)}</a>` : esc(h)}</span>`; };
+// Ergebnis aus Wiesel-Sicht (grün = Sieg, rot = Niederlage); „0:0“ = noch nicht eingetragen
+function ergHtml(s) {
+  const m = /^(\d+)\s*:\s*(\d+)$/.exec(s.ergebnis || '');
+  if (!m || (m[1] === '0' && m[2] === '0')) return '';
+  const a = +m[1], b = +m[2], wir = s.heimspiel ? a : b, die = s.heimspiel ? b : a;
+  return ` <span class="erg ${wir > die ? 'sieg' : wir < die ? 'nied' : ''}">${a}:${b}</span>`;
+}
 function card(s) {
   if (!s.heimspiel) {
     const m = maps(s);
     const halle = offen(s.halle) ? 'Halle noch offen' : (m ? `<a href="${m}" target="_blank" rel="noopener">${esc(s.halle)}</a>` : esc(s.halle));
     return `<div class="card away${s.abgesagt ? ' abgesagt' : ''}">
     <div class="time">${esc(zeit(s))}</div>
-    <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}</div>
+    <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}${ergHtml(s)}</div>
     <div class="meta">${esc(s.liga)}${s.liga ? ' · ' : ''}${halle}${manTag(s)}${teamCoach(s)}</div>
     ${notizHtml(s)}
   </div>`;
   }
   return `<div class="card${s.abgesagt ? ' abgesagt' : ''}">
     <div class="time">${esc(zeit(s))}</div>
-    <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}</div>
+    <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}${ergHtml(s)}</div>
     <div class="meta">${state.ansicht === 'zeitlich' ? hallenTag(s) : ''}${esc(s.liga)}${manTag(s)}${srLink(s)}${teamCoach(s)}</div>
     ${kgHtml(s)}
     ${notizHtml(s)}

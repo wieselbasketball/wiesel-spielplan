@@ -40,6 +40,20 @@ const isOurs = t => String(t?.clubId ?? '') === CLUB;
 
 await mkdir(OUT, { recursive: true });
 
+// Ergebnis-Modus (häufige Läufe an Spieltagen): nur weitermachen, wenn ein Spiel von heute/gestern
+// vorbei ist (Anwurf + 90 min) und noch kein Ergebnis hat. Sonst sofort beenden – kostet dann nur Sekunden.
+const NUR_ERGEBNISSE = process.env.NUR_ERGEBNISSE === '1';
+if (NUR_ERGEBNISSE) {
+  const jetzt = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Berlin' }));
+  const tag = d => d.toLocaleDateString('sv-SE');
+  const heute = tag(jetzt), gestern = tag(new Date(jetzt.getTime() - 864e5));
+  const vorhanden = (await readJson(`${OUT}/spiele.json`, { spiele: [] })).spiele;
+  const offen = vorhanden.filter(s => (s.datum === heute || s.datum === gestern) && !s.abgesagt && !s.verzicht && !s.ergebnis && s.zeit
+    && new Date(`${s.datum}T${s.zeit}:00`).getTime() + 90 * 6e4 <= jetzt.getTime());
+  if (!offen.length) { console.log('Ergebnis-Modus: kein beendetes Spiel ohne Ergebnis – nichts zu tun.'); process.exit(0); }
+  console.log(`Ergebnis-Modus: ${offen.length} beendete Spiele ohne Ergebnis – rufe ab.`);
+}
+
 // 1) Aktive Teams aus dem Control Panel (Website-API)
 const cache = await readJson(`${OUT}/teams-cache.json`, {});
 const known = {};
@@ -121,7 +135,7 @@ if (Object.keys(extra).length) console.log(`Ohne CP-Eintrag ergänzt: ${Object.v
 const venues = await readJson(`${OUT}/venues-cache.json`, {});
 const gestern = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 for (const [id, { m }] of byId) {
-  if (venues[id] && m.kickoffDate < gestern) continue;
+  if (venues[id] && (m.kickoffDate < gestern || NUR_ERGEBNISSE)) continue; // im Ergebnis-Modus Hallen nicht neu abfragen
   try {
     const info = await get(`/match/id/${id}/matchInfo`);
     const sf = info?.matchInfo?.spielfeld ?? {};

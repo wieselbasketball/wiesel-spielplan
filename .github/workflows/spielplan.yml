@@ -3,6 +3,7 @@ name: Spielplan abrufen
 on:
   schedule:
     - cron: '23 4 * * *'   # täglich 04:23 UTC = 05:23 Berlin (Sommer 06:23)
+    - cron: '*/20 9-22 * * *' # Ergebnisse: alle 20 min 10–23 Uhr Berlin; läuft nur weiter, wenn ein Spiel vorbei ist und das Ergebnis fehlt
   workflow_dispatch: {}        # manuell startbar
 
 permissions:
@@ -10,7 +11,7 @@ permissions:
 
 concurrency:
   group: spielplan
-  cancel-in-progress: false
+  cancel-in-progress: false # Läufe nacheinander, keiner wird abgebrochen
 
 jobs:
   fetch:
@@ -22,6 +23,8 @@ jobs:
         with:
           node-version: 22
       - run: node fetch.mjs
+        env:
+          NUR_ERGEBNISSE: ${{ github.event.schedule == '*/20 9-22 * * *' && '1' || '' }}
       - name: Änderungen committen
         run: |
           git config user.name "wiesel-spielplan-bot"

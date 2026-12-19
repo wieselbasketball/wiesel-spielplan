@@ -97,7 +97,12 @@ const extra = {};
 const nameAusLiga = (m, t) => {
   const g = /^\s*([mw])u\s*(\d+)/i.exec(m.ligaData?.liganame ?? '');
   if (g) return `${g[1].toLowerCase()}U${g[2]}`;
-  return t?.teamname ?? 'Weddinger Wiesel';
+  const liga = m.ligaData?.liganame ?? '', name = t?.teamname ?? '';
+  const sen = /^\s*(Damen|Herren)/i.exec(liga);
+  if (sen) return sen[1][0].toUpperCase() + sen[1].slice(1).toLowerCase() + ' (Pokal)';
+  const mini = /mini\s*u\s*(\d+)/i.exec(liga);
+  if (mini) return `${/wbl\./i.test(name) ? 'w' : 'm'}U${mini[1]} Mini`;
+  return name || 'Weddinger Wiesel';
 };
 for (const m of club.matches ?? []) {
   if (byId.has(m.matchId)) continue;

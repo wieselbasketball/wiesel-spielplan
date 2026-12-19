@@ -48,7 +48,9 @@ if (NUR_ERGEBNISSE) {
   const tag = d => d.toLocaleDateString('sv-SE');
   const heute = tag(jetzt), gestern = tag(new Date(jetzt.getTime() - 864e5));
   const vorhanden = (await readJson(`${OUT}/spiele.json`, { spiele: [] })).spiele;
-  const offen = vorhanden.filter(s => (s.datum === heute || s.datum === gestern) && !s.abgesagt && !s.verzicht && !s.ergebnis && s.zeit
+  const offen = vorhanden.filter(s => (s.datum === heute || s.datum === gestern) && !s.abgesagt && !s.verzicht && s.zeit
+    // „0:0“ = noch nicht eingetragen (Minis bleiben immer 0:0 – darum nur am selben Tag nachfragen)
+    && (!s.ergebnis || (s.ergebnis === '0:0' && s.datum === heute))
     && new Date(`${s.datum}T${s.zeit}:00`).getTime() + 90 * 6e4 <= jetzt.getTime());
   if (!offen.length) { console.log('Ergebnis-Modus: kein beendetes Spiel ohne Ergebnis – nichts zu tun.'); process.exit(0); }
   console.log(`Ergebnis-Modus: ${offen.length} beendete Spiele ohne Ergebnis – rufe ab.`);

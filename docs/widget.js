@@ -69,7 +69,7 @@
   }
   function row(s, mitTeam) {
     var cls = 'wsp-row' + (s.heimspiel ? '' : ' aus') + (s.abgesagt || s.verzicht ? ' abg' : '');
-    var rechts = s.datum < heute() ? ergebnis(s) : '';
+    var rechts = ergebnis(s); // auch am Spieltag, sobald das Ergebnis da ist
     return '<div class="' + cls + '">' +
       '<div class="wsp-date">' + tag(s.datum) + '<small>' + esc(zeit(s)) + '</small></div>' +
       '<div class="wsp-match">' + (mitTeam ? '<span class="wsp-tag">' + esc(s.cpName || s.team) + '</span>' : '<span class="wsp-tag">' + (s.heimspiel ? 'Heim' : 'Auswärts') + '</span>') +
@@ -103,7 +103,7 @@
   // ---------- Team ----------
   function team(el, slug, spiele) {
     var h = heute(), alle = spiele.filter(function (s) { return s.slug === slug; }).sort(sortiere);
-    var kommend = alle.filter(function (s) { return s.datum >= h; }), vorbei = alle.filter(function (s) { return s.datum < h; }).reverse();
+    var kommend = alle.filter(function (s) { return s.datum >= h; }), vorbei = alle.filter(function (s) { return s.datum < h; }).reverse(); // Spiele von heute bleiben oben (mit Ergebnis, sobald da)
     var n = parseInt(el.getAttribute('data-anzahl'), 10) || 0;
     if (!alle.length) { el.innerHTML = '<div class="wsp"><div class="wsp-empty">Aktuell keine Spiele im Spielplan.</div></div>'; return; }
     var html = '<div class="wsp">';
@@ -138,7 +138,7 @@
   }
   // Letzte Spiele aller Teams (Heim + Auswärts), neueste zuerst, mit Ergebnis
   function letzteHtml(spiele, n) {
-    var h = heute(), vorbei = spiele.filter(function (s) { return s.datum < h && !s.abgesagt && !s.manuell; }).sort(sortiere).reverse().slice(0, n);
+    var h = heute(), vorbei = spiele.filter(function (s) { return (s.datum < h || (s.datum === h && ergebnis(s))) && !s.abgesagt && !s.manuell; }).sort(sortiere).reverse().slice(0, n);
     if (!vorbei.length) return '<div class="wsp-empty">Noch keine Spiele in dieser Saison.</div>';
     return '<div class="wsp-h">Letzte Spiele</div>' + vorbei.map(function (s) { return row(s, true); }).join('');
   }

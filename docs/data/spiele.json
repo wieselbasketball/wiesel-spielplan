@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-20T17:39:46.284Z",
+ "stand": "2026-12-20T19:05:21.130Z",
  "clubId": 1588,
  "teams": 29,
  "anzahl": 500,
@@ -5853,7 +5853,7 @@
    "heim": "Weddinger Wiesel 2",
    "gast": "TuS Neukölln 2",
    "heimspiel": true,
-   "ergebnis": null,
+   "ergebnis": "50:49",
    "abgesagt": false,
    "verzicht": false,
    "halle": "Wiesenstraße",

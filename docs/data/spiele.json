@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-20T13:23:18.541Z",
+ "stand": "2026-12-20T15:16:05.189Z",
  "clubId": 1588,
  "teams": 29,
  "anzahl": 499,
@@ -5805,7 +5805,7 @@
    "heim": "Weddinger Wiesel 2",
    "gast": "DBV Charlottenburg 2",
    "heimspiel": true,
-   "ergebnis": null,
+   "ergebnis": "68:65",
    "abgesagt": false,
    "verzicht": false,
    "halle": "Wiesenstraße",

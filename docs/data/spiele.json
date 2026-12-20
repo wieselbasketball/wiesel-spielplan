@@ -1,8 +1,8 @@
 {
- "stand": "2026-12-20T15:16:05.189Z",
+ "stand": "2026-12-20T17:39:46.284Z",
  "clubId": 1588,
  "teams": 29,
- "anzahl": 499,
+ "anzahl": 500,
  "spiele": [
   {
    "id": 2963526,
@@ -5829,7 +5829,7 @@
    "heim": "Weddinger Wiesel 1",
    "gast": "TuS Lichterfelde 1",
    "heimspiel": true,
-   "ergebnis": null,
+   "ergebnis": "59:48",
    "abgesagt": false,
    "verzicht": false,
    "halle": "Wiesenstraße",
@@ -7707,6 +7707,30 @@
    "halle": "Helmholtzstraße",
    "hallenId": 346,
    "adresse": "Helmholtzstraße 37, 12459 Berlin"
+  },
+  {
+   "id": 2997022,
+   "datum": "2027-01-27",
+   "zeit": "20:00",
+   "teamId": 321928,
+   "slug": null,
+   "cpName": "Damen (Pokal)",
+   "team": "Weddinger Wiesel",
+   "ak": "Senioren",
+   "geschlecht": "m",
+   "liga": "Damen BBV-Pokal",
+   "ligaNr": 320090,
+   "spieltag": 2,
+   "spielNr": 203,
+   "heim": "BASS Berlin",
+   "gast": "Weddinger Wiesel",
+   "heimspiel": false,
+   "ergebnis": null,
+   "abgesagt": false,
+   "verzicht": false,
+   "halle": "Wiesenstraße",
+   "hallenId": 107632,
+   "adresse": "Wiesenstraße 56, 13357 Berlin"
   },
   {
    "id": 2995863,

@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-20T19:05:21.130Z",
+ "stand": "2026-12-22T05:12:22.668Z",
  "clubId": 1588,
  "teams": 29,
  "anzahl": 500,
@@ -5061,7 +5061,7 @@
    "heim": "Berlin Tiger 2",
    "gast": "Weddinger Wiesel 1",
    "heimspiel": false,
-   "ergebnis": "110:48",
+   "ergebnis": "0:0",
    "abgesagt": false,
    "verzicht": false,
    "halle": "Nostitzstraße (oben)",

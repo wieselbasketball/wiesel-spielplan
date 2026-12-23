@@ -1,8 +1,8 @@
 {
- "stand": "2026-12-22T05:12:22.668Z",
+ "stand": "2026-12-23T05:12:43.995Z",
  "clubId": 1588,
  "teams": 29,
- "anzahl": 500,
+ "anzahl": 499,
  "spiele": [
   {
    "id": 2963526,
@@ -699,30 +699,6 @@
    "halle": "Wiesenstraße",
    "hallenId": 107632,
    "adresse": "Wiesenstraße 56, 13357 Berlin"
-  },
-  {
-   "id": 2968143,
-   "datum": "2026-09-26",
-   "zeit": "11:00",
-   "teamId": 313339,
-   "slug": "mu10-f",
-   "cpName": "mU10 F",
-   "team": "Weddinger Wiesel 1",
-   "ak": "U10",
-   "geschlecht": "mix",
-   "liga": "Mini u10 Fortgeschrittene 2",
-   "ligaNr": 391082,
-   "spieltag": 2,
-   "spielNr": 10,
-   "heim": "Weddinger Wiesel 1",
-   "gast": "Ummeldung 2",
-   "heimspiel": true,
-   "ergebnis": "20:0",
-   "abgesagt": false,
-   "verzicht": false,
-   "halle": "Putbusser Straße",
-   "hallenId": 107947,
-   "adresse": "Putbusser Straße 1, 13355 Berlin"
   },
   {
    "id": 2963552,
@@ -5637,7 +5613,7 @@
    "heim": "Berlin Baskets 1",
    "gast": "Weddinger Wiesel 2",
    "heimspiel": false,
-   "ergebnis": "0:0",
+   "ergebnis": "20:0",
    "abgesagt": false,
    "verzicht": false,
    "halle": "Mittelstraße",

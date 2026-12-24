@@ -82,6 +82,8 @@ function fromDoc(id, d) {
 // ---------- Anzeige ----------
 function kgHtml(s) {
   if (MODE === 'public') return '';
+  // Abgesagt / Verzicht: kein Kampfgericht nötig
+  if (s.abgesagt || s.verzicht) return `<div class="kg entfaellt"><b>Kampfgericht</b><span class="val">entfällt</span>${KG[s.id] ? `<span class="coach">war: ${esc(KG[s.id])}</span>` : ''}</div>`;
   const v = KG[s.id] || '', vb = v && VB.has(String(s.id));
   const cls = `kg${v ? '' : ' offen'}${vb ? ' vorbehalt' : ''}`;
   if (!fb) return MODE === 'admin' ? `<div class="kg offen"><b>Kampfgericht</b><select disabled><option>folgt</option></select></div>` : '';
@@ -166,16 +168,16 @@ function card(s) {
   if (!s.heimspiel) {
     const m = maps(s);
     const halle = offen(s.halle) ? 'Halle noch offen' : (m ? `<a href="${m}" target="_blank" rel="noopener">${esc(s.halle)}</a>` : esc(s.halle));
-    return `<div class="card away${s.abgesagt ? ' abgesagt' : ''}">
+    return `<div class="card away${s.abgesagt || s.verzicht ? ' abgesagt' : ''}">
     <div class="time">${esc(zeit(s))}</div>
-    <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}${ergHtml(s)}</div>
+    <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : s.verzicht ? ' (Verzicht – fällt aus)' : ''}${ergHtml(s)}</div>
     <div class="meta">${esc(s.liga)}${s.liga ? ' · ' : ''}${halle}${manTag(s)}${teamCoach(s)}</div>
     ${notizHtml(s)}
   </div>`;
   }
-  return `<div class="card${s.abgesagt ? ' abgesagt' : ''}">
+  return `<div class="card${s.abgesagt || s.verzicht ? ' abgesagt' : ''}">
     <div class="time">${esc(zeit(s))}</div>
-    <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : ''}${ergHtml(s)}</div>
+    <div class="match"><span class="badge">${esc(s.label)}</span>${esc(s.heim)} – ${esc(s.gast)}${s.abgesagt ? ' (abgesagt)' : s.verzicht ? ' (Verzicht – fällt aus)' : ''}${ergHtml(s)}</div>
     <div class="meta">${state.ansicht === 'zeitlich' ? hallenTag(s) : ''}${esc(s.liga)}${manTag(s)}${srLink(s)}${teamCoach(s)}</div>
     ${kgHtml(s)}
     ${notizHtml(s)}
@@ -297,9 +299,9 @@ function renderList() {
     (s.heimspiel ? (heimSel === 'alle' || s.halle === heimSel) : ausSel) &&
     (!state.team.size || state.team.has(s.label)) &&
     // Kampfgericht-Filter betrifft nur Heimspiele
-    (!state.kg.size || (s.heimspiel && ((state.kg.has('__offen') && !KG[s.id]) || (state.kg.has('__vb') && VB.has(String(s.id))) || (!!KG[s.id] && state.kg.has(KG[s.id]))))));
+    (!state.kg.size || (s.heimspiel && ((state.kg.has('__offen') && !KG[s.id] && !s.abgesagt && !s.verzicht) || (state.kg.has('__vb') && VB.has(String(s.id))) || (!!KG[s.id] && state.kg.has(KG[s.id]))))));
   const heim = list.filter(s => s.heimspiel), aus = list.length - heim.length;
-  const offenCount = fb ? heim.filter(s => !KG[s.id]).length : 0;
+  const offenCount = fb ? heim.filter(s => !KG[s.id] && !s.abgesagt && !s.verzicht).length : 0;
   const vbCount = ADMIN_USER ? heim.filter(s => VB.has(String(s.id))).length : 0;
   const zaehler = [
     heimSel && `${heim.length} Heimspiel${heim.length === 1 ? '' : 'e'}`,
@@ -365,7 +367,7 @@ function exportCsv() {
     const dt = new Date(s.datum + 'T12:00:00');
     return [dt.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }), TAGE[dt.getDay()], zeit(s), s.label, COACHES[s.label] || '', s.heim, s.gast,
       s.heimspiel ? 'Heim' : 'Auswärts', s.liga, offen(s.halle) ? 'offen' : s.halle, offen(s.halle) ? '' : s.adresse,
-      s.heimspiel && fb ? (KG[s.id] ? KG[s.id] + (VB.has(String(s.id)) ? ' (Vorbehalt)' : '') : 'offen') : '', s.heimspiel && fb ? (COACHES[KG[s.id]] || '') : '', s.abgesagt ? 'abgesagt' : ''];
+      s.heimspiel && fb ? (KG[s.id] ? KG[s.id] + (VB.has(String(s.id)) ? ' (Vorbehalt)' : '') : 'offen') : '', s.heimspiel && fb ? (COACHES[KG[s.id]] || '') : '', s.abgesagt ? 'abgesagt' : s.verzicht ? 'Verzicht' : ''];
   });
   // Semikolon + BOM, damit Excel (deutsch) Umlaute und Spalten richtig erkennt
   const csv = '\ufeff' + [kopf, ...zeilen].map(z => z.map(zelle).join(';')).join('\r\n');

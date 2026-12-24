@@ -263,3 +263,8 @@ table.ans .bar { width:30%; } table.ans .bar span { display:block; height:8px; b
 .erg { display:inline-block; font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:17px; padding:0 7px; border-radius:5px; background:#eee; color:var(--black); margin-left:4px; white-space:nowrap; }
 .erg.sieg { background:#dcfce7; color:#15803d; }
 .erg.nied { background:#fee2e2; color:#b91c1c; }
+
+/* KG bei abgesagten / Verzicht-Spielen */
+.kg.entfaellt { background:#e5e5e5; color:#777; }
+.kg.entfaellt b { color:#999; }
+.kg.entfaellt .coach { color:#888; }
